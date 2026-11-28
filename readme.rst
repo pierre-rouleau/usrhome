@@ -3588,7 +3588,7 @@ Using USRHOME in macOS
 Setup a macOS System Shell
 --------------------------
 
-Setup a Terminal shell that uses the the original, clean, out-of-the-box
+Setup a Terminal shell that uses the original, clean, out-of-the-box
 system environment, unmodified by USRHOME.  It's a basic shell that
 corresponds to what built-in macOS utilities are using. Later you can use it
 to compare your environment with it.
@@ -3617,11 +3617,24 @@ to compare your environment with it.
      select a distinct background color when you're in a factory-clean shell.
 
 
-**Note:**  Because the ZDOTDIR of this shell is located inside USRHOME Git
-repo directory tree, the shell setup prevents storing any history in the
-directory and prevents macOS Terminal session restoration to work.  If you
-want to use this shell with these activated, you need to copy the files inside
-another directory and edit their content as described in the files.
+**Notes:**
+
+- Because the ZDOTDIR of this shell is located inside USRHOME Git
+  repo directory tree, the shell setup prevents storing any history in the
+  directory and prevents macOS Terminal session restoration to work.  If you
+  want to use this shell with these activated, you need to copy the files inside
+  another directory and edit their content as described in the files.
+- The shell does not add the Apple Cryptexes directories to PATH as used by
+  the real macOS system.  These are used by macOS for a growing number of uses
+  by Apple for internal Apple tools but if they are missing this should not
+  prevent you from launching Apple applications (Safari, Mail, etc..) that
+  will still load the updated frameworks from ``/System/Cryptexes`` because
+  macOS dynamic linker (dyld) and launch services do not rely on your shell's
+  PATH.  However if you still want to add these to the path execute the
+  following command inside your shell::
+
+     eval "$(/usr/libexec/path_helper -s)"
+
 
 Here's a screenshot of the shell in action:
 
