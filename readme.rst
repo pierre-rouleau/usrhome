@@ -2737,24 +2737,24 @@ They use the following files depending of the shell type:
 
 - **Login Shells** (e.g., logging into a console or running ``dash -l``):
 
-	- Executes /etc/profile.
-	- Executes ~/.profile.
-	-  Checks the ENV environment variable; if the shell is also interactive and $ENV points to a readable file (such as ~/.shrc), it executes that file too.
+	- Executes ``/etc/profile``.
+	- Executes ``~/.profile``.
+	- Checks the ENV environment variable; if the shell is also interactive and ``$ENV`` points to a readable file (such as ``~/.shrc``), it executes that file too.
 
 - **Interactive Non-Login Shells** (e.g., typing sh or dash in a terminal):
 
-	- Skips ~/.profile completely.
-	- Reads only the file specified in $ENV, if set. If $ENV is unset, no user startup file is executed.
+	- Skips ``~/.profile`` completely.
+	- Reads only the file specified in ``$ENV``, if set. If ``$ENV`` is unset, no user startup file is executed.
 
 - **Non-Interactive Shells** (e.g., running ``#!/bin/sh`` scripts):
 
-	- Executes no startup files at all (ignores both ~/.profile and $ENV).
+	- Executes no startup files at all (ignores both ``~/.profile`` and ``$ENV``).
 
 - **Shell Exit**:
 
   - None of these shells read a logout file automatically.
   - To run cleanup commands on exit, you must set an EXIT trap inside
-    ``~/.profile`` or your $ENV file (e.g., ``trap 'rm -f ~/tmp/*' EXIT`` ).
+    ``~/.profile`` or your ``$ENV`` file (e.g., ``trap 'rm -f ~/tmp/*' EXIT`` ).
 
 
 USRHOME shell startup execution sequence for Bash, ash, dash and sh
