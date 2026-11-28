@@ -2737,9 +2737,9 @@ They use the following files depending of the shell type:
 
 - **Login Shells** (e.g., logging into a console or running ``dash -l``):
 
-  # Executes ``/etc/profile``.
-  # Executes ``~/.profile``.
-  # Checks the ENV environment variable; if the shell is also interactive and ``$ENV`` points to a readable file (such as ``~/.shrc``), it executes that file too.
+  1. Executes ``/etc/profile``.
+  2. Executes ``~/.profile``.
+  3. Checks the ENV environment variable; if the shell is also interactive and ``$ENV`` points to a readable file (such as ``~/.shrc``), it executes that file too.
 
 - **Interactive Non-Login Shells** (e.g., typing sh or dash in a terminal):
 
