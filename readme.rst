@@ -3415,10 +3415,10 @@ mentions that USRHOME sanitized the PATH and how to see more as we can see here:
 .. figure:: res/zsh-tracing-aquamacs-02.png
 
 
+.. ---------------------------------------------------------------------------
 
-
-Adding Your Own Environment Customization to your Shell
-=======================================================
+USRCFG - Add Your Own Environment Customization to your Shells
+==============================================================
 
 You will most probably want to add features to your shells, over what USRHOME
 provides. USRHOME provides several mechanism to do that, described in the
@@ -3579,8 +3579,54 @@ Z Shell as we can see:
   .. figure:: res/use-rust-in-aquamacs.png
 
 
-Using USRHOME -- Setup Examples
-===============================
+.. ---------------------------------------------------------------------------
+
+Using USRHOME in macOS
+======================
+
+
+Setup a macOS System Shell
+--------------------------
+
+Setup a Terminal shell that uses the the original, clean, out-of-the-box
+system environment, unmodified by USRHOME.  It's a basic shell that
+corresponds to what built-in macOS utilities are using. Later you can use it
+to compare your environment with it.
+
+1) Open **Terminal** and press **Command +** , (or choose **Terminal > Settings** in the menu bar).
+2) Click the **Profiles** tab at the top.
+3) Click the **+** button at the bottom of the left sidebar to create a new profile, and name it (e.g., System Clean).
+4) In the right pane, select the **Shell** tab.
+5) Under **Startup**, check **Run command**: and paste the following:
+
+   ::
+
+      <PATH_TO_USRHOME>/system-clean/macos-zsh/start
+
+   Replacing ``<PATH_TO_USRHOME>`` with the absolute path of USRHOME root directory
+   on your system
+
+6) **Uncheck** the box labelled **Run inside shell**
+   (so Terminal doesn't load your normal ``~/.zshrc`` before running the command).
+7) Optionally:
+
+   - Select *Close if the shell exited cleanly* in the **When the shell
+     exits**.
+   - Witch to the **Window**  tab and select specific **Title** like ``macOS System``.
+   - Switch to the **Text** tab in the to
+     select a distinct background color when you're in a factory-clean shell.
+
+
+**Note:**  Because the ZDOTDIR of this shell is located inside USRHOME Git
+repo directory tree, the shell setup prevents storing any history in the
+directory and prevents macOS Terminal session restoration to work.  If you
+want to use this shell with these activated, you need to copy the files inside
+another directory and edit their content as described in the files.
+
+Here's a screenshot of the shell in action:
+
+.. figure:: res/macos-system-clean.png
+
 
 Using USRHOME on macOS
 ----------------------
@@ -3676,10 +3722,10 @@ exit code (127) followed by a red ⨯.
 .. ---------------------------------------------------------------------------
 
 Using USRHOME on Rocky Linux
-----------------------------
+============================
 
 Rocky Linux 9.3 shell
-~~~~~~~~~~~~~~~~~~~~~
+---------------------
 
 The screen shot show a setting I have for Rocky Linux 9.3.  Rocky Linux 9.3
 default shell is Bash 5.1. Again here I
@@ -3724,7 +3770,7 @@ prompt to red and the color of the non-login prompt to blue.
 .. ---------------------------------------------------------------------------
 
 Using USRHOME on Kali Linux
----------------------------
+===========================
 
 Kali Linux uses zsh as the default shell.
 It has it's own prompt definition with  several Z Shell extensions
@@ -3760,7 +3806,7 @@ You can see the prompts inside the Emacs shell-mode and term-mode buffers.
 
 
 Kali Linux zsh shells with tracing enable
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+-----------------------------------------
 
 You can activate shell tracing with USRHOME.
 When enabled, the shell prints what file is sourced when the shell starts,
