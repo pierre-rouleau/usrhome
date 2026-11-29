@@ -932,6 +932,8 @@ USRHOME Command Name               Description
 
 `info-shell`_                      Show current and default shell environment variable names
                                    and values.
+
+                                   - Implemented in `ibin/do-info-shell`_
 ================================== ================================================================
 
 Terminal Window Control
@@ -2625,6 +2627,40 @@ Sourced Shell Files Format
             #  sh-shell: sh
             #  End:
 
+Shell Function Naming Convention
+--------------------------------
+
+All USRHOME code must comply to POSIX code convention:
+
+-  A shell function name must be a valid "Name" identifier, consisting solely
+   of uppercase and lowercase ASCII letters, digits, and underscores, and
+   cannot start with a digit.
+
+   - **Allowed characters**: only characters from the portable character set: a–z, A–Z, 0–9, and _ (underscore).
+   - **First character**: must be a letter (a–z, A–Z) or an underscore (_).
+     Digits are not permitted as the first character.
+   - **No reserved words**: a function name cannot be a POSIX shell reserved word
+       (such as if, then, else, fi, while, do, done, case, esac, for, in, or !).
+
+Note that hyphens (``-``) are forbidden in function names.  USRHOME commands
+that use hyphens must be created via an alias to the same name with the
+underscore.  These hyphenated commands can only be typed manually by the user,
+not invoked inside scripts.  Inside scripts call the function by their real
+name that use underscores.
+
+
+USRHOME code uses names that are fully POSIX compliant to ensure that the code
+will be usable in a large variety of shells.  The Korn shell, for example,
+does not accept code with non-POSIX names and the script will stop on an
+error.
+
+
+Shell Variable Naming Convention
+--------------------------------
+
+The convention for variables is the same as for functions.  With one more
+detail, use ALL_UPPERCASE names for variables meant to be exported to the
+shell as explicit environment variables.
 
 .. ---------------------------------------------------------------------------
 
@@ -2671,13 +2707,61 @@ different name to the standard file names; the USRHOME file names have no
 leading period and have a file extension that identifies the shell that uses
 them.
 
-The Bash Configuration Files
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Bash, ash, dash and sh Configuration Files
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The Bash shell uses the configuration files listed in the left column (which
-includes the ``~/.profile`` file also uses by sh).
-USRHOME replaces them to symbolic link files that point to the USRHOME files
-listed in the right column.
+The Bash startup files are the following:
+
+=============== ====================================================== ==================== ========================================
+File            Shell Type                                             When Invoked         Notes & Precedence
+=============== ====================================================== ==================== ========================================
+~/.bash_profile **Login shells**                                       At shell startup     **1st priority**. If found, Bash stops looking for ~/.bash_login and ~/.profile.
+                (interactive, or non-interactive with --login)         (after /etc/profile)
+
+~/.bash_login   **Login shells**                                       At shell startup     **2nd priority**. Only read if ~/.bash_profile does not exist.
+                (interactive, or non-interactive with --login)         (after /etc/profile)
+
+~/.profile      **Login shells**                                       At shell startup     **3rd priority**. Only read if neither ~/.bash_profile nor ~/.bash_login exists. Also read by other POSIX shells (sh, dash).
+                (interactive, or non-interactive with --login)         (after /etc/profile)
+
+~/.bashrc       **Interactive non-login shells**                       At shell startup     **Not** automatically read by login shells unless explicitly sourced inside ~/.bash_profile or ~/.profile.
+                (and non-interactive remote shells like ssh commands)
+
+~/.bash_logout  **Login shells**                                       When the shell exits **Not** executed when exiting an interactive non-login shell.
+                (interactive, or non-interactive
+                with --login using exit)
+=============== ====================================================== ==================== ========================================
+
+The ash, dash and sh shell do not use the ``~/.bash*`` files.
+They use the following files depending of the shell type:
+
+- **Login Shells** (e.g., logging into a console or running ``dash -l``):
+
+  - Executes ``/etc/profile``.
+  - Executes ``~/.profile``.
+  - Checks the ENV environment variable; if the shell is also interactive and ``$ENV`` points to a readable file (such as ``~/.shrc``), it executes that file too.
+
+- **Interactive Non-Login Shells** (e.g., typing sh or dash in a terminal):
+
+  - Skips ``~/.profile`` completely.
+  - Reads only the file specified in ``$ENV``, if set. If ``$ENV`` is unset, no user startup file is executed.
+
+- **Non-Interactive Shells** (e.g., running ``#!/bin/sh`` scripts):
+
+  - Executes no startup files at all (ignores both ``~/.profile`` and ``$ENV``).
+
+- **Shell Exit**:
+
+  - None of these shells read a logout file automatically.
+  - To run cleanup commands on exit, you must set an EXIT trap inside
+    ``~/.profile`` or your ``$ENV`` file (e.g., ``trap 'rm -f ~/tmp/*' EXIT`` ).
+
+
+USRHOME shell startup execution sequence for Bash, ash, dash and sh
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+USRHOME uses symbolic links for each of the shell startup files
+used by Bash, ash, dash and sh shells.
 
 ========================= =====================================================
 Location of Symbolic Link Location of the USRHOME files pointed by the symlinks
@@ -2689,31 +2773,60 @@ Location of Symbolic Link Location of the USRHOME files pointed by the symlinks
 ``~/.bash_logout``        ``$USRHOME_DIR``/dot/\ `bash_logout.bash`_
 ========================= =====================================================
 
+The files execute the USRHOME logic and source other files, as shown here:
 
-Bash login shell execution sequence
+=============== ======================================== =================================================================
+Symlink          USRHOME File                            Sourced Files
+=============== ======================================== =================================================================
+~/.bash_profile ``$USRHOME_DIR``\ /dot/bash_profile.bash - ``$USRHOME_DIR_USRCFG``\ /setfor-all-config.sh
+
+                                                           - ``$USRHOME_DIR_USRCFG``\ /do-user-bash_profile.bash
+
+~/.bash_login   ``$USRHOME_DIR``\ /dot/bash_login.bash   - ``$USRHOME_DIR_USRCFG``\ /setfor-all-config.sh
+
+~/.profile      ``USRHOME_DIR``\ /dot/profile.sh         - ``$USRHOME_DIR_USRCFG``\ /setfor-all-config.sh
+
+~/.bashrc       ``$USRHOME_DIR``\ /dot/bashrc.bash       - ``$USRHOME_DIR``\ /ibin/setfor-bash-alias
+
+                                                           - ``$USRHOME_DIR``\ /ibin/setfor-alias
+
+                                                         - ``$USRHOME_DIR``\ /ibin/setfor-path
+
+                                                           - ``$USRHOME_DIR``\ /ibin/setfor-alias
+                                                           - ``$USRHOME_DIR``\ /ibin/envfor-usrhome
+
+                                                         - ``$USRHOME_DIR_USRCFG``\ /do-user-bashrc.bash
+
+                                                           - ``$USRHOME_DIR_USRCFG``\ /do-user.sh
+
+~/.bash_logout  ``$USRHOME_DIR``\ /dot/bash_logout.bash  - ``$USRHOME_DIR_USRCFG``\ /setfor-all-config.sh
+
+=============== ======================================== =================================================================
+
+The following usrcfg file are invoked:
+
+- ``$USRHOME_DIR_USRCFG``\ /setfor-all-config.sh
+- ``$USRHOME_DIR_USRCFG``\ /do-user-bashrc.bash
+- ``$USRHOME_DIR_USRCFG``\ /do-user.sh
+
+The Korn Shell Configuration Files
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Korn login shell execution sequence
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-- ~/.bash_profile  --> ``$USRHOME_DIR``\ /dot/bash_profile.bash
+=============== ======================================== =================================================================
+Symlink          USRHOME File                            Sourced Files
+=============== ======================================== =================================================================
+~/.profile      ``USRHOME_DIR``\ /dot/profile.sh         - ``$USRHOME_DIR_USRCFG``\ /setfor-all-config.sh
 
-  - ``$USRHOME_DIR_USRCFG``\ /setfor-all-config.sh  *(must exist!)*
 
-    - ``$USRHOME_DIR_USRCFG``\ /do-user-bash_profile.bash
-
-- ~/.bashrc        --> ``$USRHOME_DIR``\ /dot/bashrc.bash
-
-  - ``$USRHOME_DIR``\ /ibin/setfor-bash-alias
-
-    - ``$USRHOME_DIR``\ /ibin/setfor-alias
-
-  - ``$USRHOME_DIR``\ /ibin/setfor-path
-
-    - ``$USRHOME_DIR``\ /ibin/setfor-alias#L912
-    - ``$USRHOME_DIR``\ /ibin/envfor-usrhome
-
-  - ``$USRHOME_DIR_USRCFG``\ /do-user-bashrc.bash  *(if it exists)*
-
-    - ``$USRHOME_DIR_USRCFG``\ /do-user.sh   *(if it exists)*
-
+~/.kshrc        ``USRHOME_DIR``\ /dot/\ `kshrc.ksh`_     - ``$USRHOME_DIR``\ /ibin/setfor-alias
+                                                         - ``$USRHOME_DIR``\ /ibin/setfor-path
+                                                         - ``$USRHOME_DIR_USRCFG``\ /do-user-kshrc.ksh or ``$USRHOME_DIR_USRCFG``\ /ibin/do-user.sh"
+                                                         - ``$USRHOME_DIR_USRCFG``\ /ibin/setfor-ksh-prompt"
+                                                         - ``$USRHOME_DIR``\ /ibin/setfor-ksh-common"
+=============== ======================================== =================================================================
 
 The zsh Configuration Files
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2773,32 +2886,36 @@ that the shell is not already running inside Emacs as identified by the
 Z Shell login shell execution sequence
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-- ~/.zshenv    --> ``$USRHOME_DIR``\ /dot/zshenv.zsh
+=============== ======================================== =================================================================
+Symlink          USRHOME File                            Sourced Files
+=============== ======================================== =================================================================
+~/.zshenv       ``$USRHOME_DIR``\ /dot/zshenv.zsh        - ``$USRHOME_DIR_USRCFG``\ /setfor-all-config.sh
 
-  - ``$USRHOME_DIR_USRCFG``\ /setfor-all-config.sh  *(must exist)*
+~/.zprofile     ``$USRHOME_DIR``\ /dot/zprofile.zsh      - ``$USRHOME_DIR``\ /ibin/setfor-path
+                                                         - ``$USRHOME_DIR_USRCFG``\ /do-user-zprofile.zsh
 
-- ~/.zprofile  --> ``$USRHOME_DIR``\ /dot/zprofile.zsh
+~/.zshrc        ``$USRHOME_DIR``\ /dot/zshrc.zsh         - ``$USRHOME_DIR``\ /ibin/setfor-zsh-alias
 
-  - ``$USRHOME_DIR``\ /ibin/setfor-path
-  - ``$USRHOME_DIR_USRCFG``\ /do-user-zprofile.zsh
+                                                           - ``$USRHOME_DIR``\ /ibin/setfor-alias
 
-- ~/.zshrc     --> ``$USRHOME_DIR``\ /dot/zshrc.zsh
+                                                         - ``$USRHOME_DIR``\ /ibin/setfor-path
 
-  - ``$USRHOME_DIR``\ /ibin/setfor-zsh-alias
+                                                           - ``$USRHOME_DIR``\ /ibin/setfor-alias
+                                                           - ``$USRHOME_DIR``\ /ibin/envfor-usrhome
 
-    - ``$USRHOME_DIR``\ /ibin/setfor-alias
+                                                         - ``$USRHOME_DIR_USRCFG``\ /do-user-zshrc.zsh
 
-  - ``$USRHOME_DIR``\ /ibin/setfor-path
+                                                           - ``$USRHOME_DIR_USRCFG``\ /do-user.sh
 
-    - ``$USRHOME_DIR``\ /ibin/setfor-alias#L912
-    - ``$USRHOME_DIR``\ /ibin/envfor-usrhome
+~/.zlogin       ``$USRHOME_DIR``\ /dot/zlogin.zsh
+~/.zlogout      ``$USRHOME_DIR``\ /dot/zlogout.zsh
+=============== ======================================== =================================================================
 
-  - ``$USRHOME_DIR_USRCFG``\ /do-user-zshrc.zsh  *(must exist)*
+The following usrcfg file are invoked:
 
-    - ``$USRHOME_DIR_USRCFG``\ /do-user.sh  *(must exist)*
-
-- ~/.zlogin    --> ``$USRHOME_DIR``\ /dot/zlogin.zsh
-
+- ``$USRHOME_DIR_USRCFG``\ /setfor-all-config.sh
+- ``$USRHOME_DIR_USRCFG``\ /do-user-bashrc.zsh
+- ``$USRHOME_DIR_USRCFG``\ /do-user.sh
 
 USRHOME System Shell Startup File Diagram
 -----------------------------------------
@@ -3298,10 +3415,10 @@ mentions that USRHOME sanitized the PATH and how to see more as we can see here:
 .. figure:: res/zsh-tracing-aquamacs-02.png
 
 
+.. ---------------------------------------------------------------------------
 
-
-Adding Your Own Environment Customization to your Shell
-=======================================================
+USRCFG - Add Your Own Environment Customization to your Shells
+==============================================================
 
 You will most probably want to add features to your shells, over what USRHOME
 provides. USRHOME provides several mechanism to do that, described in the
@@ -3462,8 +3579,67 @@ Z Shell as we can see:
   .. figure:: res/use-rust-in-aquamacs.png
 
 
-Using USRHOME -- Setup Examples
-===============================
+.. ---------------------------------------------------------------------------
+
+Using USRHOME in macOS
+======================
+
+
+Setup a macOS System Shell
+--------------------------
+
+Setup a Terminal shell that uses the original, clean, out-of-the-box
+system environment, unmodified by USRHOME.  It's a basic shell that
+corresponds to what built-in macOS utilities are using. Later you can use it
+to compare your environment with it.
+
+1) Open **Terminal** and press **Command +** , (or choose **Terminal > Settings** in the menu bar).
+2) Click the **Profiles** tab at the top.
+3) Click the **+** button at the bottom of the left sidebar to create a new profile, and name it (e.g., System Clean).
+4) In the right pane, select the **Shell** tab.
+5) Under **Startup**, check **Run command**: and paste the following:
+
+   ::
+
+      <PATH_TO_USRHOME>/system-clean/macos-zsh/start
+
+   Replacing ``<PATH_TO_USRHOME>`` with the absolute path of USRHOME root directory
+   on your system
+
+6) **Uncheck** the box labelled **Run inside shell**
+   (so Terminal doesn't load your normal ``~/.zshrc`` before running the command).
+7) Optionally:
+
+   - Select *Close if the shell exited cleanly* in the **When the shell
+     exits**.
+   - Witch to the **Window**  tab and select specific **Title** like ``macOS System``.
+   - Switch to the **Text** tab in the to
+     select a distinct background color when you're in a factory-clean shell.
+
+
+**Notes:**
+
+- Because the ZDOTDIR of this shell is located inside USRHOME Git
+  repo directory tree, the shell setup prevents storing any history in the
+  directory and prevents macOS Terminal session restoration to work.  If you
+  want to use this shell with these activated, you need to copy the files inside
+  another directory and edit their content as described in the files.
+- The shell does not add the Apple Cryptexes directories to PATH as used by
+  the real macOS system.  These are used by macOS for a growing number of uses
+  by Apple for internal Apple tools but if they are missing this should not
+  prevent you from launching Apple applications (Safari, Mail, etc..) that
+  will still load the updated frameworks from ``/System/Cryptexes`` because
+  macOS dynamic linker (dyld) and launch services do not rely on your shell's
+  PATH.  However if you still want to add these to the path execute the
+  following command inside your shell::
+
+     eval "$(/usr/libexec/path_helper -s)"
+
+
+Here's a screenshot of the shell in action:
+
+.. figure:: res/macos-system-clean.png
+
 
 Using USRHOME on macOS
 ----------------------
@@ -3559,10 +3735,10 @@ exit code (127) followed by a red ⨯.
 .. ---------------------------------------------------------------------------
 
 Using USRHOME on Rocky Linux
-----------------------------
+============================
 
 Rocky Linux 9.3 shell
-~~~~~~~~~~~~~~~~~~~~~
+---------------------
 
 The screen shot show a setting I have for Rocky Linux 9.3.  Rocky Linux 9.3
 default shell is Bash 5.1. Again here I
@@ -3607,7 +3783,7 @@ prompt to red and the color of the non-login prompt to blue.
 .. ---------------------------------------------------------------------------
 
 Using USRHOME on Kali Linux
----------------------------
+===========================
 
 Kali Linux uses zsh as the default shell.
 It has it's own prompt definition with  several Z Shell extensions
@@ -3643,7 +3819,7 @@ You can see the prompts inside the Emacs shell-mode and term-mode buffers.
 
 
 Kali Linux zsh shells with tracing enable
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+-----------------------------------------
 
 You can activate shell tracing with USRHOME.
 When enabled, the shell prints what file is sourced when the shell starts,
@@ -3948,6 +4124,7 @@ Thanks!
 .. _use-diff:                             ibin/envfor-diff
 .. _showpath:                             ibin/setfor-alias#L46
 .. _usrhome-env:                          ibin/setfor-alias#L52
+.. _info-shell:                           ibin/setfor-alias#L101
 .. _info-shell-special-var:               ibin/setfor-alias#L103
 .. _restore-title:                        ibin/setfor-alias#L183
 .. _l:
@@ -3991,7 +4168,6 @@ Thanks!
 .. _append-to-path:                       ibin/setfor-alias#L956
 .. _prepend-to-path:                      ibin/setfor-alias#L957
 .. _to ibin/envfor-mk-diffo:              ibin/setfor-alias#L972
-.. _info-shell:                           bin/info-shell
 .. _append_to_path:                       ibin/setfor-path#L40
 .. _prepend_to_path:                      ibin/setfor-path#L88
 .. _Dired:      https://pierre-rouleau.github.io/pel/pel-table-based-documentation1/mode-dired.pdf
@@ -4015,9 +4191,8 @@ Thanks!
 .. _Zsh shell parameters:                  https://zsh.sourceforge.io/Intro/intro_13.html
 .. _Fish shell cd:                         https://fishshell.com/docs/current/cmds/cd.html
 .. _Using the Emacs stand-alone processes, daemon and clients: https://github.com/pierre-rouleau/pel/blob/master/doc/emacs-daemon.rst.txt
-
-
-
+.. _ibin/do-info-shell:                   ibin/do-info-shell
+.. _kshrc.ksh:                            dot/kshrc.ksh
 
 .. ---------------------------------------------------------------------------
 

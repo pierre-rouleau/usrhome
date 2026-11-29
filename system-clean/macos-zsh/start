@@ -1,0 +1,69 @@
+#!/bin/sh
+# SH FILE: start
+#
+# Purpose   : MacOS System Clean Zsh Shell.
+# Created   : Saturday, November 28 2026.
+# Author    : Pierre Rouleau <prouleau001@gmail.com>
+# Time-stamp: <2026-11-28 12:16:11 EST, updated by Pierre Rouleau>
+# ----------------------------------------------------------------------------
+# Module Description
+# ------------------
+#
+# A start script to setup a macOS system-specific clean Zsh shell similar to
+# what is available on a factory clean macOS system.
+#
+# To use it:
+#
+#  - Create a new Terminal setting for this shell.  Inside it:
+#    - Inside the Shell tab:
+#      - Check the 'Run Command' field,
+#        - Store the absolute path of this file inside the field.
+#      - Un-check the 'Run inside shell' field.
+#
+# Note: since the default implementation stores the files inside the USRHOME
+#       Git repo, the script prevents zsh from writing the history inside
+#       the directory by setting SHELL_SESSION_DISABLE=1 to stop macOS Terminal
+#       session-restore mechanism from creating a .zsh_sessions/ folder inside ZDOTDIR.
+#
+#       If you want to be able have this system shell maintain it's own history
+#       then:
+#       - copy all the files of this directory inside another directory
+#       - remove the SHELL_SESSION_DISABLE=1 line.
+#       - and update the Terminal settings appropriately.
+
+# ----------------------------------------------------------------------------
+# Dependencies
+# ------------
+#
+# macOS, Terminal app, zsh.
+
+# ----------------------------------------------------------------------------
+# Code
+# ----
+#
+
+# Identify the location of this file.  Support using symlinks.
+#
+SCRIPT_PATH="$(realpath "$0" 2>/dev/null || readlink -f "$0" 2>/dev/null || echo "$0")"
+SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
+
+# Execute a "primary session zsh shell"
+# - Use '-zsh' (the leading hyphen is a Unix convention passed in arg[0]
+#   to tell the shell that it is the primary session shell.
+# - Activate a valid terminal settings with editing capabilities: xterm-256color
+# - Set PATH to the basic macOS factory settings: /usr/bin:/bin:/usr/sbin:/sbin
+# - Identify the ZDOTDIR as the current directory, but since this is located inside
+#   a USRHOME Git repo, disable macOS session-restore mechanism because this script
+#   is instructed (in the .zshrc file) to not store anything in the directory.
+
+exec /usr/bin/env -i \
+  HOME="$HOME" \
+  USER="$USER" \
+  LOGNAME="$LOGNAME" \
+  TERM="${TERM:-xterm-256color}" \
+  ZDOTDIR="$SCRIPT_DIR" \
+  SHELL_SESSION_DISABLE=1 \
+  PATH="/usr/bin:/bin:/usr/sbin:/sbin" \
+  /bin/zsh -c 'exec -a -zsh /bin/zsh'
+
+# ----------------------------------------------------------------------------
