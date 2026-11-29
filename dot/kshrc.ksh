@@ -4,7 +4,7 @@
 # Purpose   : ~/.kshrc file for USRHOME.
 # Created   : Thursday, November 26 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-26 16:22:32 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-11-29 09:27:23 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -94,12 +94,9 @@ unset _usrhome_kshrc_config
 # shellcheck disable=SC2016,SC2088 # Expansion is not done and it's OK for tracing.
 usrhome_trace_in '~/.kshrc --> $USRHOME_DIR/dot/kshrc.ksh'
 
-# Do not inherit the parent shell's login flag. The shared PATH script
-# uses this flag and USRHOME_CONFIG_AT_LOGIN to decide whether to update PATH.
-unset USRHOME__IN_LOGIN
-if [[ -o login_shell ]]; then
-    USRHOME__IN_LOGIN=1
-fi
+# The interactive phase is not login-time configuration, even when this
+# shell is a login shell. Do not inherit the parent shell's login flag.
+ unset USRHOME__IN_LOGIN
 
 # Shared aliases also load printing utilities and the PATH sanitizer.
 # shellcheck source=../ibin/setfor-alias
@@ -109,20 +106,17 @@ if ! . "$USRHOME_DIR/ibin/setfor-alias"; then
     return 1
 fi
 
-if [ -z "${USRHOME__IN_LOGIN-}" ] ||
-   [ "${USRHOME_CONFIG_AT_LOGIN-}" = 1 ]; then
-    # shellcheck source=../ibin/setfor-path
-    if ! . "$USRHOME_DIR/ibin/setfor-path"; then
-        printf '%s\n' 'USRHOME: failed to configure PATH.' >&2
-        usrhome_trace_out
-        return 1
-    fi
+# shellcheck source=../ibin/setfor-path
+if ! . "$USRHOME_DIR/ibin/setfor-path"; then
+    printf '%s\n' 'USRHOME: failed to configure PATH.' >&2
+    usrhome_trace_out
+    return 1
+fi
 
-    if command -v _usrhome_sanitize_path >/dev/null 2>&1; then
-        _usrhome_sanitize_path || :
-    else
-        printf '%s\n' 'USRHOME: PATH sanitizer is unavailable.' >&2
-    fi
+if command -v _usrhome_sanitize_path >/dev/null 2>&1; then
+    _usrhome_sanitize_path || :
+else
+    printf '%s\n' 'USRHOME: PATH sanitizer is unavailable.' >&2
 fi
 
 # A ksh-specific hook may source do-user.sh, as the Bash and Zsh hooks do.
