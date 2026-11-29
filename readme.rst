@@ -46,7 +46,7 @@ Introduction
 USRHOME provides shell configuration and command-line tools for Bash, Ksh
 [#ksh_note] and Zsh (the `Z Shell`_).
 It helps you create a consistent development environment across macOS
-and Linux systems.
+and Linux systems.  It will soon also support BSD systems.
 
 
 - **Switch shells as needed:** Use the login shell imposed by your OS.
