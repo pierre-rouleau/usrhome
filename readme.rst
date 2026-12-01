@@ -2627,6 +2627,13 @@ Sourced Shell Files Format
             #  sh-shell: sh
             #  End:
 
+Shell Variable Naming Convention
+--------------------------------
+
+The convention for variables is the same as for functions.  With one more
+detail, use ALL_UPPERCASE names for variables meant to be exported to the
+shell as explicit environment variables.
+
 Shell Function Naming Convention
 --------------------------------
 
@@ -2648,19 +2655,40 @@ underscore.  These hyphenated commands can only be typed manually by the user,
 not invoked inside scripts.  Inside scripts call the function by their real
 name that use underscores.
 
-
 USRHOME code uses names that are fully POSIX compliant to ensure that the code
 will be usable in a large variety of shells.  The Korn shell, for example,
 does not accept code with non-POSIX names and the script will stop on an
 error.
 
+Local variables in USRHOME shell functions
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Shell Variable Naming Convention
---------------------------------
+Some, but not all POSIX shells supports the **local** keyword.
+Therefore USRHOME code does not use it.  Instead it declares functions
+variables in the global scope, uses the ``_uh_`` prefix and **unset** the
+variable before returning from the function.
 
-The convention for variables is the same as for functions.  With one more
-detail, use ALL_UPPERCASE names for variables meant to be exported to the
-shell as explicit environment variables.
+For example:
+
+.. code:: sh
+
+           _usrhome_add_path() {
+               _uh_dir="$1"
+               case ":${PATH}:" in
+                   *:"${_uh_dir}":*) ;;
+                   *) PATH="${_uh_dir}${PATH:+:${PATH}}" ;;
+               esac
+               unset _uh_dir
+           }
+
+Also note that the code should place the opening brace on the same line as the
+function name to be 100% POSIX compliant.  Placing the opening brace on the
+next line is valid in modern POSIX shells (dash, ksh93, bash, zsh), though
+historically failed in some very old SVR2/SVR3 Bourne shells and looks unusual
+in shell linters (shellcheck prefers same-line).
+
+**NOTE:**  USRHOME current code does not fully comply with this rule and will
+be updated soon to comply with it.
 
 .. ---------------------------------------------------------------------------
 
