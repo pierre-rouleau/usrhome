@@ -1,0 +1,266 @@
+=================
+POSIX Shell Types
+=================
+
+:Home URL:
+:Project:
+:Created:  Sunday, November 29 2026.
+:Author:  Pierre Rouleau <prouleau001@gmail.com>
+:Modified: 2026-12-01 17:04:17 EST, updated by Pierre Rouleau.
+:Copyright: © 2026, Pierre Rouleau
+
+
+.. contents::  **Table of Contents**
+.. sectnum::
+
+.. ---------------------------------------------------------------------------
+
+
+Core Concepts -- Interactive and Login Shells
+=============================================
+
+
+Interactive vs. Non-Interactive
+-------------------------------
+
+**Interactive:**
+
+Standard input (*stdin*) and standard error (*stderr*) are connected to a terminal
+(*tty*). The shell displays a prompt, reads commands typed by the person user, enables
+job control (like ``Ctrl+C`` or **fg**), and avoids exiting on minor errors.
+
+**Non-Interactive:**
+
+The shell executes a script or a command string (``sh -c "..."``) without a
+person typing at a prompt. Job control is disabled, no prompt is printed, and it
+exits immediately upon finishing the script or hitting a fatal error.
+
+
+Login vs. Non-Login
+-------------------
+
+**Login:**
+
+The first shell spawned when the user **authenticate into a system**. Its purpose is to
+set up the session-wide environment (like ``PATH``, ``LANG``, and environment
+variables) that child processes will inherit.
+
+**Non-Login:**
+
+Any subsequent shell spawned **inside an already-authenticated session**.
+Because environment variables are already inherited from the parent session,
+it focuses only on shell-specific settings (like aliases, functions, and prompt styling).
+
+.. ---------------------------------------------------------------------------
+
+The Four Combinations & Where They Are Used
+===========================================
+
+============================= ========================================= =============================================================================================
+Combination                   Purpose & Behaviour                       Common Systems & Scenarios
+============================= ========================================= =============================================================================================
+**Interactive Login**         Authenticates the user,                   - **Linux TTYs** (Ctrl+Alt+F1–F6 console login)
+                              sets global environment variables,        - **SSH sessions** (ssh user@host)
+                              and provides a command prompt.            - **macOS Terminal / iTerm2**
+                                                                          (by default, macOS opens every new terminal
+                                                                          tab/window as a login shell)
+                                                                        - Explicitly invoking ``bash -l`` or ``su -``
+
+**Interactive Non-Login**     Provides a command prompt inside          - **Linux Desktop Terminals**
+                              an existing graphical or shell session      (GNOME Terminal, Konsole, Alacritty on Ubuntu/Fedora)
+                              without resetting the global environment. - Subshells typed manually (e.g., running ``bash`` or ``zsh``
+                                                                          inside an existing terminal)
+                                                                        - Terminal multiplexers like `tmux`_ or `GNU screen`_ (unless configured otherwise)
+                                                                        - As an Emacs internal shell buffer (even in macOS).
+
+**Non-Interactive Non-Login** Executes automated tasks cleanly          - **Running shell scripts** (``./script.sh`` or ``bash script.sh``)
+                              and predictably without loading           - **Cron jobs** and ``systemd`` service units
+                              user aliases or prompts.                  - Remote command execution via SSH (``ssh user@host 'ls -la'``)
+
+**Non-Interactive Login**     Runs a script or command while still      - **Display Managers (X11/Wayland)** on some Linux distros
+                              initializing the user's full login          (e.g., LightDM/GDM running /etc/profile before launching the desktop environment)
+                              environment.                              - Explicitly running ``bash -lc "command"`` (common in CI/CD pipelines or Docker entrypoints)
+============================= ========================================= =============================================================================================
+
+.. ---------------------------------------------------------------------------
+
+Startup File Execution Order
+============================
+
+Strictly speaking, the **POSIX standard** only defines one startup file for login
+shells (``/etc/profile`` and ``~/.profile``) and uses the ``$ENV`` variable for
+interactive shells. However, modern POSIX-compliant shells like **Bash** and **Zsh**
+use specific file chains based on these combinations:
+
+
+============= ==================================================== ========================================= ===========================================
+Shell         Login Files (in order)                               Interactive Non-Login Files               Non-Interactive Files
+============= ==================================================== ========================================= ===========================================
+**bash**      1) ``/etc/profile``                                  1) ``/etc/bash.bashrc`` *(distro-dep.)*   File pointed to by ``$BASH_ENV`` *(if set;
+              2) First found of: ``~/.bash_profile``,              2) ``~/.bashrc``                          otherwise none)*
+                 ``~/.bash_login``, or ``~/.profile``
+
+              On exit: ``~/.bash_logout``,
+              ``/etc/bash.bash_logout)``
+
+**zsh**       1) ``/etc/zshenv`` -> ``~/.zshenv``                  1) ``/etc/zshenv`` -> ``~/.zshenv``        1) ``/etc/zshenv`` -> ``~/.zshenv``
+              2) ``/etc/zprofile`` -> ``~/.zprofile``              2) ``/etc/zshrc`` -> ``~/.zshrc``
+              3) ``/etc/zshrc`` -> ``~/.zshrc`` *(if interactive)*
+              4) ``/etc/zlogin`` -> ``~/.zlogin``
+
+              On exit: ``~/.zlogout`` -> ``/etc/zlogout``
+
+**dash** /    1) ``/etc/profile``                                  File pointed to by ``$ENV`` *(if set)*    *None*
+**ash**       2) ``~/.profile``
+              3) ``$ENV`` *(if interactive)*
+
+**ksh93**     1) ``/etc/profile``                                  ``$ENV`` *(fallback:* ``~/.kshrc`` *)*    *None*
+              2) ``~/.profile``
+              3) ``$ENV`` or ``~/.kshrc`` *(if interactive)*
+
+**ksh88**     1) ``/etc/profile``                                  ``$ENV`` *(no fallback)*                  ``$ENV`` *(historical quirk; ignored in
+              2) ``~/.profile``                                                                              ksh93)*
+              3) ``$ENV`` *(if interactive)*
+
+**mksh** /    1) ``/etc/profile``                                  ``$ENV``, fallback: ``~/.mkshrc`` or      *None*
+**pdksh**     2) ``~/.profile``                                    ``~/.kshrc``
+              3) ``$ENV`` or fallback *(if interactive)*
+
+**yash**      1) ``/etc/profile``                                  ``$ENV`` *(fallback:* ``~/.yashrc`` *)*   *None*
+              2) ``~/.profile``
+              3) ``$ENV`` or ``~/.yashrc`` *(if interactive)*
+
+**posh**      1) ``/etc/profile``                                  ``$ENV`` *(no fallback)*                  *None*
+              2) ``~/.profile``
+              3) ``$ENV`` *(if interactive)*
+
+**tcsh** /    1) ``/etc/csh.cshrc`` -> ``/etc/csh.login``          1) ``/etc/csh.cshrc``                     Same as Interactive *(unless* ``-f`` *flag is passed)*
+**csh**       2) ``~/.tcshrc`` *(or* ``~/.cshrc`` *)*              2) ``~/.tcshrc`` *(or* ``~/.cshrc`` *)*
+              3) ``~/.login``
+
+              On exit: ``/etc/csh.logout`` -> ``~/.logout``
+============= ==================================================== ========================================= ===========================================
+
+
+On macOS, /bin/sh is a thin wrapper to the old Bash 3.2, with arg[0]
+set to sh to act as a strict POSIX shell. By default it is a non-login shell
+and does not source any startup file.
+However, the ``/bin/sh -l`` starts a login shell that sources ``/etc/profile`` and ``~/.profile``
+
+
+.. ---------------------------------------------------------------------------
+
+POSIX Compliance and Features
+=============================
+
+Aside from Bash and Zsh, the POSIX shells support several extensions.
+The supported extension depends on the shell itself.  They are listed in the following table.
+
+USRHOME sets the ``USRHOME_POSIX_EXTENSION_LEVEL`` environment variable to the
+following values for these shells.  It sets it to 10 in Bash and 11 in Zsh.
+Several shells share the same numbers, check USRHOME_SHELL to distinguish them
+if needed.
+
+======================================== ====== ====== ============ =========== ====== ======= ====== ======
+Extension / Feature                      posh   dash   yash         BusyBox ash ksh88  pdksh   mksh   ksh93
+======================================== ====== ====== ============ =========== ====== ======= ====== ======
+USRHOME_POSIX_EXTENSION_LEVEL            0      1      2            3           4      4       4      4
+``local`` in functions                   Yes    Yes    Yes [#f1]_   Yes         No     Yes     Yes    No
+``typeset`` in functions                 No     No     Yes [#f1]_   No          Yes    Yes     Yes    Yes
+``[[ ... ]]`` conditional test           No     No     No           Yes         Yes    Yes     Yes    Yes
+``(( ... ))`` arithmetic command         No     No     Yes [#f1]_   Yes         Yes    Yes     Yes    Yes
+``$(( ... ))`` C-style ``++``/``--``     No     No     Yes          Yes         No     Yes     Yes    Yes
+Substring slicing ``${var:0:3}``         No     No     No           Yes         No     No      Yes    Yes
+Pattern substitution ``${var//a/b}``     No     No     No           Yes         No     No      Yes    Yes
+Indexed arrays ``arr=(a b c)``           No     No     Yes [#f1]_   No          No     No      Yes    Yes
+Associative arrays ``typeset -A``        No     No     No           No          No     No      No     Yes
+ANSI-C quoting ``$'...\n...'``           No     No     Yes [#f1]_   Yes         No     No      Yes    Yes
+Process substitution ``<(cmd)``          No     No     Yes [#f1]_   No          No     No      No     Yes
+``source`` synonym for ``.``             No     No     No           Yes         No     No      Yes    Yes
+``type`` built-in command                No     Yes    Yes          Yes         Yes    Yes     Yes    Yes
+``whence`` built-in command              No     No     No           No          Yes    Yes     Yes    Yes
+``echo -n`` (no trailing newline)        Yes    Yes    Yes [#f1]_   Yes         No     Yes     Yes    Yes
+``$RANDOM`` variable                     No     No     Yes [#f1]_   Yes         Yes    Yes     Yes    Yes
+``$LINENO`` variable                     No     Yes    Yes          Yes         Yes    Yes     Yes    Yes
+Brace expansion ``{a,b,c}``              No     No     Yes [#f2]_   No          No     Yes     Yes    Yes
+======================================== ====== ====== ============ =========== ====== ======= ====== ======
+
+.. [#f1] Disabled when ``yash`` is invoked with ``--posix`` or as ``sh``.
+.. [#f2] Requires ``set -o braceexpand`` in ``yash``.
+
+
+
+Prompt Syntax Capabilities  - Basic POSIX Shells
+================================================
+
+======================================================= ====== ====== =========== ======
+Prompt Feature                                          dash   posh   BusyBox ash yash
+======================================================= ====== ====== =========== ======
+Static ``PS1`` string                                   Yes    Yes    Yes         Yes
+Dynamic ``$VAR`` / ``$(cmd)`` expansion in ``PS1``      No     No     Yes         Yes
+Backslash escapes (``\u``, ``\h``, ``\w``, ``\$``)      No     No     Yes         No
+Raw ANSI escape bytes (``\033[...m``) in ``PS1``        Yes    Yes    Yes         Yes
+``cd()`` wrapper function to update ``PS1`` dynamically Yes    Yes    Yes         Yes
+======================================================= ====== ====== =========== ======
+
+
+================================ =================== =================== =================== =================== ===================
+Prompt Feature                   dash / posh         BusyBox ash         yash                mksh / pdksh        ksh93
+================================ =================== =================== =================== =================== ===================
+Shell Nesting Level (``$SHLVL``) Manual [#p1]_       Built-in            Built-in            Manual [#p1]_       Built-in
+Current Time (``HH:MM:SS``)      Static only         Dynamic [#p2]_      Dynamic [#p2]_      Dynamic [#p2]_      Dynamic [#p3]_
+Last Command Execution Time      Not possible        Not possible        Possible [#p4]_     Not possible        Built-in [#p5]_
+================================ =================== =================== =================== =================== ===================
+
+.. [#p1] Must be incremented and exported manually in the shell startup script.
+.. [#p2] Uses ``$(date +%T)`` (or ``\t`` in BusyBox ``ash``) inside single-quoted ``PS1``.
+.. [#p3] Zero-subshell built-in via ``printf '%(%T)T'`` (no external ``date`` process spawned).
+.. [#p4] Uses ``PROMPT_COMMAND`` + ``date +%s`` (~1-second integer precision).
+.. [#p5] Zero-subshell microsecond precision via ``trap '...' DEBUG`` and floating-point ``$SECONDS``.
+
+
+.. ---------------------------------------------------------------------------
+
+System-by-System Shell Architecture
+===================================
+
+Linux, macOS, and BSD all adhere to the same underlying POSIX shell mechanics,
+but they differ sharply in their default ``/bin/sh`` implementations, default
+interactive user shells, and how their graphical environments spawn terminal
+sessions.
+
+System-by-System Shell Architecture
+-----------------------------------
+
+========================= ================================================ ================================= =============================================================
+Feature                   Linux (Ubuntu/Debian vs. RHEL/Fedora)            macOS                             BSD (FreeBSD, OpenBSD, NetBSD)
+========================= ================================================ ================================= =============================================================
+**Default /bin/sh**       - **Debian/Ubuntu:** dash (fast, minimal POSIX)  **Zsh** or **Bash**               - **ash** (FreeBSD/NetBSD)
+                          - **RHEL/Fedora:** bash (running in POSIX mode)  (historically Bash 3.2;           - **pdksh** (OpenBSD)
+                                                                           newer versions use Zsh/Dash       - strict,  lightweight POSIX shells
+                                                                           wrappers for POSIX sh)
+
+**Default User Shell**    **Bash** (across almost all distributions)       Zsh (since macOS Catalina 10.15;  - **FreeBSD**: ``sh`` (since 14.0; previously ``tcsh``)
+                                                                           previously Bash 3.2)              - **OpenBSD**: ``ksh`` (pdksh)
+
+**GUI Terminal Default**  **Interactive Non-Login**                        **Interactive Login**             **Interactive Non-Login** (typically, via X11/Wayland)
+========================= ================================================ ================================= =============================================================
+
+
+
+2. Key Differences in How They Treat Shell Types
+
+.. ---------------------------------------------------------------------------
+.. links:
+
+.. _tmux:        https://pierre-rouleau.github.io/pel/pel-table-based-documentation1/tmux.pdf
+.. _GNU screen:  https://pierre-rouleau.github.io/pel/pel-table-based-documentation1/gnu-screen.pdf
+
+.. ---------------------------------------------------------------------------
+
+..
+       Local Variables:
+       time-stamp-line-limit: 10
+       time-stamp-start: "^:Modified:[ \t]+\\\\?"
+       time-stamp-end:   "\\.$"
+       End:
