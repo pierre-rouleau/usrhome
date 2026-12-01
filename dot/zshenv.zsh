@@ -5,7 +5,7 @@
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
 # Copyright (C) 2024-2026 by Pierre Rouleau
 # Created   : Monday, March 18 2024.
-# Time-stamp: <2026-11-20 14:13:42 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-01 15:55:43 EST, updated by Pierre Rouleau>
 #
 # ----------------------------------------------------------------------------
 # Module Description
@@ -38,6 +38,15 @@
 # Code
 # ----
 #
+# On macOS, the zsh -c is used as a launcher for other shells.
+# When this is done, like in $USRHOME/system-clean/dash/start ,
+# the script set USRHOME_TERMINAL_LAUNCHER to 1.
+# When it is set, unset it and return; do not execute USRHOME startup for zsh.
+if [ "$USRHOME_TERMINAL_LAUNCHER" = "1" ]; then
+    unset USRHOME_TERMINAL_LAUNCHER
+    return 0
+fi
+
 # 0 - Set printing capability
 # ---------------------------
 

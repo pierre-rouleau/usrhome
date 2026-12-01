@@ -5,7 +5,7 @@
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
 # Copyright (C) 2024-2026 by Pierre Rouleau
 # Created   : Monday, March 18 2024.
-# Time-stamp: <2026-11-20 15:46:37 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-01 11:04:40 EST, updated by Pierre Rouleau>
 #
 # ----------------------------------------------------------------------------
 # Module Description
@@ -22,6 +22,8 @@
 # ----------------------------------------------------------------------------
 # USRHOME-specific code
 # ---------------------
+USRHOME_POSIX_EXTENSION_LEVEL=11
+export USRHOME_POSIX_EXTENSION_LEVEL
 
 # Topic: Emacs Tramp support
 # --------------------------
