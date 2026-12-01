@@ -4,7 +4,7 @@
 # Purpose   : Identify active shell sourcing this file.  Store result in usrhome__running_shell
 # Created   : Thursday, April 11 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-17 11:33:55 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-01 11:00:42 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -15,7 +15,7 @@
 
 # It must be sourced when the shell starts or is restarted, and sets the
 # USRHOME_SHELL variable to the name of the shell for the shells that are
-# supported, which is, for the moment, Bash and Zsh.
+# supported: any POSIX compliant shell.
 
 # ----------------------------------------------------------------------------
 # Code
@@ -24,34 +24,67 @@
 # Set `usrhome__running_shell' to zsh, bash or unsupported.
 # Set `USRHOME_SHELL'          to zsh, bash, ksh, sh, or unknown
 
-# Identify what (Bourne compatible) shell this is running.
-# Store result in $USRHOME_SHELL so further code can depend
-# on the shell type.  Credit: https://unix.stackexchange.com/a/72475/473577
-# Not yet exported.
-# Also set usrhome__running_shell to "zsh", "bash" or "unsupported"
+# Identify what POSIX compliant shell this is running.
+# Store result in $USRHOME_SHELL and usrhome__running_shell so file can source
+# this file and act on the shell type.
+#
+# Note:
+# this logic does not try to detect any restricted shells like rbash, rksh
+# since USRHOME does not support restricted shell (and could not since the
+# nature of restricted shell prevents the use of USRHOME).
 
-# shellcheck disable=SC2034
+# Detect the currently running shell using POSIX-compliant checks
+#
+# Note: POSIX login shells have a name that starts with an hyphen.
+#       This follows the Unix convention ( argv[0] ):
+#         When you log in via login, sshd, or a terminal emulator (like macOS
+#         Terminal), the parent program starts your shell using the exec()
+#         system call. By Unix convention, it passes the actual executable
+#         path (e.g., /bin/zsh) to load the program, but sets argument zero
+#         (argv[0], which becomes $0 inside the shell) to the shell's name
+#         prefixed with a hyphen (-zsh).
 
-if test -n "$ZSH_VERSION"; then
-  USRHOME_SHELL="zsh"
-  usrhome__running_shell="zsh"
-elif test -n "$BASH_VERSION"; then
-  USRHOME_SHELL="bash"
-  usrhome__running_shell="bash"
-elif test -n "$KSH_VERSION"; then
-  USRHOME_SHELL="ksh"
-  usrhome__running_shell="unsupported"
-elif test -n "$FCEDIT"; then
-  USRHOME_SHELL="ksh"
-  usrhome__running_shell="unsupported"
-elif test -n "$PS3"; then
-  USRHOME_SHELL="unknown"
-  usrhome__running_shell="unsupported"
+
+_sh_name="${0#-}"            # Strip leading hyphen from login shells
+_sh_name="${_sh_name##*/}"   # Strip directory path
+
+# Detect the currently running shell using POSIX-compliant checks
+if [ -n "$BASH_VERSION" ]; then
+    case "$_sh_name" in
+        sh) USRHOME_SHELL="sh" ;;
+        *)  USRHOME_SHELL="bash" ;;
+    esac
+elif [ -n "$ZSH_VERSION" ]; then
+    USRHOME_SHELL="zsh"
+elif [ -n "$KSH_VERSION" ]; then
+    # Distinguishes mksh/pdksh from AT&T ksh93
+    case "$KSH_VERSION" in
+        *MIRBSD*)  USRHOME_SHELL="mksh" ;;
+        *PD\ KSH*) USRHOME_SHELL="pdksh" ;;
+        *)         USRHOME_SHELL="ksh93" ;;
+    esac
+elif [ -n "$YASH_VERSION" ]; then
+    USRHOME_SHELL="yash"
+elif [ -n "$POSH_VERSION" ]; then
+    USRHOME_SHELL="posh"
 else
-  USRHOME_SHELL="sh"
-  usrhome__running_shell="unsupported"
+    # Fallback for dash, FreeBSD/NetBSD ash, or legacy ksh88
+    # (which do not set a *_VERSION variable)
+    case "$_sh_name" in
+        bash) USRHOME_SHELL="bash" ;;
+        zsh)  USRHOME_SHELL="zsh" ;;
+        dash) USRHOME_SHELL="dash" ;;
+        ash)  USRHOME_SHELL="ash" ;;
+        ksh)  USRHOME_SHELL="ksh" ;;
+        sh)   USRHOME_SHELL="sh" ;;
+        *)    USRHOME_SHELL="unknown" ;;
+    esac
 fi
+unset _sh_name
 export USRHOME_SHELL
+
+# shellcheck disable=SC2034 # usrhome__running_shell is used by files sourcing this file.
+usrhome__running_shell="$USRHOME_SHELL"
 
 # ----------------------------------------------------------------------------
 #  Local Variables:
