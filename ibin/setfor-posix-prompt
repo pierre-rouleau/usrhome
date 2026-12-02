@@ -4,7 +4,7 @@
 # Purpose   : Set PROMPT syetm for baisc POSIX shells.
 # Created   : Monday, November 30 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-01 16:52:22 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-01 20:18:56 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -86,39 +86,38 @@ _uh_render_prompt() {
             ;;
     esac
 
-    # Abbreviate $HOME to ~ in $PWD
+    # Abbreviate $HOME to ~ in $PWD and retain the result.
+    # PS1 expands this variable when the prompt is displayed.
     case "${PWD:-}" in
-        "$HOME")   _uh_dir='~' ;;
-        "$HOME"/*) _uh_dir="~${PWD#"$HOME"}" ;;
-        *)         _uh_dir="${PWD:-?}" ;;
+        "$HOME")   _usrhome_prompt_dir='~' ;;
+        "$HOME"/*) _usrhome_prompt_dir="~${PWD#"$HOME"}" ;;
+        *)         _usrhome_prompt_dir="${PWD:-?}" ;;
     esac
 
     case "${USRHOME_PROMPT_MODEL:-2}" in
         1)
             # Model 1: Strictly uncolored, Emacs/dumb-terminal safe
-            PS1="[${_uh_sh}] ${_uh_user}@${_uh_host}:${_uh_dir}${_uh_pchar} "
+            PS1="[\${_uh_sh}] \${_uh_user}@\${_uh_host}:\${_usrhome_prompt_dir}${_uh_pchar} "
             ;;
         2)
             # Model 2 (Default): Colored single-line prompt
             _uh_init_colors
-            PS1="${_uh_c_cyan}[${_uh_sh}]${_uh_c_reset} ${_uh_c_green}${_uh_user}@${_uh_host}${_uh_c_reset}:${_uh_c_blue}${_uh_dir}${_uh_c_reset}${_uh_pchar} "
+            PS1="${_uh_c_cyan}[\${_uh_sh}]${_uh_c_reset} ${_uh_c_green}\${_uh_user}@\${_uh_host}${_uh_c_reset}:${_uh_c_blue}\${_usrhome_prompt_dir}${_uh_c_reset}${_uh_pchar} "
             ;;
         3)
             # Model 3: Colored two-line prompt with working directory on top line
             _uh_init_colors
             _uh_nl='
 '
-            PS1="${_uh_c_cyan}[${_uh_sh}]${_uh_c_reset} ${_uh_c_green}${_uh_user}@${_uh_host}${_uh_c_reset} ${_uh_c_yellow}${_uh_dir}${_uh_c_reset}${_uh_nl}${_uh_pchar} "
+            PS1="${_uh_c_cyan}[\${_uh_sh}]${_uh_c_reset} ${_uh_c_green}\${_uh_user}@\${_uh_host}${_uh_c_reset} ${_uh_c_yellow}\${_usrhome_prompt_dir}${_uh_c_reset}${_uh_nl}${_uh_pchar} "
             unset _uh_nl
             ;;
         *)
             printf 'usrhome: invalid USRHOME_PROMPT_MODEL "%s" (expected 0, 1, 2, or 3)\n' "$USRHOME_PROMPT_MODEL" >&2
-            unset _uh_dir
             return 1
             ;;
     esac
 
-    unset _uh_dir
 }
 
 # Switch prompt model interactively (POSIX function + hyphenated alias)
