@@ -1,10 +1,10 @@
-# Sourced script: do-sanitize-path-posix.sh  -*- mode: sh; -*-
+# Sourced script: sanitize-path-posix.sh  -*- mode: sh; -*-
 # shellcheck shell=sh
 #
 # Purpose   : Sanitize PATH-like variable content.  POSIX- Compliant logic.
 # Created   : Sunday, November 08 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-26 12:27:15 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-01 14:46:39 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -152,6 +152,7 @@
 # Code
 # ----
 #
+
 # This file provides the following functions.
 # They are called from other files and have the following call hierarchy.
 #

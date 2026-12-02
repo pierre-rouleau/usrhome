@@ -4,7 +4,7 @@
 # Purpose   : MacOS System Clean Zsh Shell.
 # Created   : Saturday, November 28 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-28 12:16:11 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-01 14:18:02 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -19,6 +19,8 @@
 #      - Check the 'Run Command' field,
 #        - Store the absolute path of this file inside the field.
 #      - Un-check the 'Run inside shell' field.
+#      - Add -zsh to the list of processes listed in the list box
+#        under the button: 'Ask before closing/Only if thre are processes other than the login shell and:'
 #
 # Note: since the default implementation stores the files inside the USRHOME
 #       Git repo, the script prevents zsh from writing the history inside
@@ -56,6 +58,10 @@ SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
 #   a USRHOME Git repo, disable macOS session-restore mechanism because this script
 #   is instructed (in the .zshrc file) to not store anything in the directory.
 
+# This is a terminal launcher for a clean Zsh shell.
+# I would have set USRHOME_TERMINAL_LAUNCHER to 1 to prevent execution of
+# USRHOME logic here, but it is not necessary; it does not execute anyway.
+
 exec /usr/bin/env -i \
   HOME="$HOME" \
   USER="$USER" \
@@ -67,3 +73,6 @@ exec /usr/bin/env -i \
   /bin/zsh -c 'exec -a -zsh /bin/zsh'
 
 # ----------------------------------------------------------------------------
+# Local Variables:
+# sh-shell: sh
+# End:

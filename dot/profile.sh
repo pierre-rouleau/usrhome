@@ -4,7 +4,7 @@
 # Purpose   : ~/.profile - Sourced in login shell
 # Created   : Sunday, April  7 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-27 17:07:56 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-01 20:29:17 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -54,12 +54,45 @@
 # - readlink
 
 # ----------------------------------------------------------------------------
-# USRHOME-Specific Code
-# ---------------------
+# 1 - Set USRHOME_DIR and USRHOME_DIR_USRCFG
+# ------------------------------------------
 #
+# Identify the path of the usrcfg directory by taking advantage that usrhome
+# and usrcfg are located inside the same parent directory, and that this
+# script is executed via a symbolic link.
 #
+# If it has already been done, as indicated by the existence of the
+# USRHOME_DIR environment variable, then skip this part.
+#
+# The setup script links ~/.profile directly to an absolute
+# usrhome/dot/profile.sh (this file!). usrcfg is a sibling of usrhome.
+#
+# Note:  readlink is specified by POSIX.1-2024, but not POSIX.1-2017
+#        If it is missing in your system please install it.
+if [ -z "${USRHOME_DIR-}" ]; then
+    if ! command -v readlink >/dev/null 2>&1; then
+        printf '%s\n' 'USRHOME: readlink is required to resolve ~/.profile.' >&2
+        return 1
+    fi
+    if ! usrhome_profile=$(readlink "$HOME/.profile"); then
+        printf '%s\n' '*** ERROR: USRHOME: cannot read the ~/.profile symlink.' >&2
+        return 1
+    fi
+    case $usrhome_profile in
+        /*/dot/profile.sh) ;;
+        *)
+            printf '%s\n' '*** ERROR: USRHOME: ~/.profile must link to an absolute usrhome/dot/profile.sh path.' >&2
+            return 1
+            ;;
+    esac
+    USRHOME_DIR=${usrhome_profile%/dot/profile.sh}
+    USRHOME_DIR_USRCFG=${USRHOME_DIR%/*}/usrcfg
+    export USRHOME_DIR USRHOME_DIR_USRCFG
+    unset usrhome_profile
+fi
 
-# 1 - Check if shell is interactive
+# ----------------------------------------------------------------------------
+# 2 - Check if shell is interactive
 # ---------------------------------
 case "$-" in
     *i*)
@@ -82,118 +115,132 @@ case $- in
 esac
 
 # ----------------------------------------------------------------------------
-# 2 - Set ENV to ~/.kshrc for all Korn shells
-# -------------------------------------------
+# 3 - Detect Shell
+# ----------------
 #
-# The modern Korn shell implementation, ksh93, hard-codes the ENV environment
-# to the path of the executable: ~/.kshrc and the systems are supposed to
-# honour this convention, allowing a system to override ENV value to another
-# executable file.  Unfortunately not all implementation hard-codes ENV:
+# Set USRHOME_SHELL and usrhome__running_shell
 #
-#  ksh88, pdksh, and mksh do NOT set a default ENV value in their C source
-#  code — only ksh93 (AT&T ksh93 and its ksh93u+m fork) hardcodes $HOME/.kshrc
-#  as the fallback ENV path in C.
-#
-# Since this file can be used by non-Korn shells, see description earlier in
-# this file, this code sets ENV for all instances of Korn shells.
-#
-#
-# To detect any Korn shell variant (ksh93, mksh, pdksh, ksh88) in POSIX sh:
-#
-#  Because ksh88 does not set $KSH_VERSION, relying on $KSH_VERSION alone
-#  misses legacy enterprise Korn shells. Combining $KSH_VERSION with $0 (the
-#  shell's invocation name) and $ERRNO (a classic ksh88 indicator) covers all
-#  bases safely.
-#
-#  $ERRNO is only needed when ksh88 is invoked under a generic name like
-#  /bin/sh or -sh (which happens on older Solaris or AIX systems where /bin/sh
-#  or /usr/xpg4/bin/sh is ksh88 under the hood, so $0 is sh or -sh instead of
-#  ksh).
-
-_usrhome_is_ksh=0
-if [ -n "${KSH_VERSION:-}" ]; then
-    # Matches ksh93, mksh, and pdksh
-    _usrhome_is_ksh=1
-elif [ -z "${BASH_VERSION:-}" ] && [ -z "${ZSH_VERSION:-}" ]; then
-    # Fallback for legacy ksh88 (which lacks $KSH_VERSION)
-    case "${0##*/}" in
-        ksh|ksh88|rksh|-ksh|-ksh88|-rksh)
-            _usrhome_is_ksh=1
-            ;;
-        sh|-sh)
-            # Catch legacy ksh88 invoked as /bin/sh (e.g., Solaris /usr/xpg4/bin/sh)
-            # In ksh88, ERRNO is an internal magic variable (defaults to 0); in dash/ash it is unset
-            [ -n "${ERRNO:-}" ] && _usrhome_is_ksh=1
-            ;;
-    esac
-fi
-#
-# Setting ENV for Korn shell it is strictly required for mksh (on
-# Linux/Android) and pdksh (on OpenBSD/NetBSD) to load ~/.kshrc at all.
-#
-if [ "$_usrhome_is_ksh" -eq 1 ]; then
-    ENV="${HOME}/.kshrc"
-    export ENV
-fi
-unset _usrhome_is_ksh
+# shellcheck source=../ibin/which-shell
+. "$USRHOME_DIR/ibin/which-shell"
 
 # ----------------------------------------------------------------------------
-# 3 - Set USRHOME_DIR and USRHOME_DIR_USRCFG
-# ------------------------------------------
+# 3 - Execute Shell Startup File(s) for the Shell
+# -----------------------------------------------
 #
-# Identify the path of the usrcfg directory by taking advantage that usrhome
-# and usrcfg are located inside the same parent directory, and that this
-# script is executed via a symbolic link.
+# This file is used by all POSIX shells supported by USRHOME except Bash and
+# Zsh, which both have their own configurations and should never execute this
+# file.  It uses a case statement which does the following:
 #
-# If it has already been done, as indicated by the existence of the
-# USRHOME_DIR environment variable, then skip this part.
+# - Print an error if invoked for Bash and Zsh, and return 1.
+# - Do nothing for sh and return 0
+# - Print and error for tcsh and csh (which are not POSIX shells) and return 1.
+#   Neither tcsh and csh are sourcing ~/.profile so they should never run this code.
 #
-# The setup script links ~/.profile directly to an absolute
-# usrhome/dot/profile.sh (this file!). usrcfg is a sibling of usrhome.
+# - For all other shells (which are all POSIX compliant at various levels):
+#   - set the USRHOME_POSIX_EXTENSION_LEVEL environment variable identifying
+#     the POSIX feature set they support.  User scripts can use this to determine
+#     whether a script should be executed or not (since not all scripts on the internet
+#     used to setup environments support strict POSIX).
+#     See the file $USRHOME_DIR/doc/posix-shell-types.rst.txt for the list of extension
+#     of each shell.
 #
-# Note:  readlink is specified by POSIX.1-2024, but not POSIX.1-2017
-#        If it is missing in your system please install it.
-if [ -z "${USRHOME_DIR-}" ]; then
-    if ! command -v readlink >/dev/null 2>&1; then
-        printf '%s\n' 'USRHOME: readlink is required to resolve ~/.profile.' >&2
-        return 1
-    fi
-    if ! usrhome_profile=$(readlink "$HOME/.profile"); then
-        printf '%s\n' 'USRHOME: cannot read the ~/.profile symlink.' >&2
-        return 1
-    fi
-    case $usrhome_profile in
-        /*/dot/profile.sh) ;;
-        *)
-            printf '%s\n' 'USRHOME: ~/.profile must link to an absolute usrhome/dot/profile.sh path.' >&2
-            return 1
-            ;;
-    esac
-    USRHOME_DIR=${usrhome_profile%/dot/profile.sh}
-    USRHOME_DIR_USRCFG=${USRHOME_DIR%/*}/usrcfg
-    export USRHOME_DIR USRHOME_DIR_USRCFG
-    unset usrhome_profile
-fi
+# Because the case statement is essentially a if/else chain, the code places
+# the cases most likely used before the others.
+#
 
-# ----------------------------------------------------------------------------
-# 4 - Determine User Shell Configuration
-# --------------------------------------
-#
-usrhome_config="$USRHOME_DIR_USRCFG/setfor-all-config.sh"
-if [ -e "$usrhome_config" ]; then
-    # shellcheck disable=SC1090
-    . "$usrhome_config"
-else
-    if [ "$SHELL_IS_INTERACTIVE" = "true" ]; then
-        # shellcheck source=../ibin/xtra/print-utilities.sh
-        . "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
-        usrhome_printf_error "Cannot find the user's configuration file!
-\t Expected file: %s
-\t Please write it, use the template example as basis.
-\t The template is: %s\n" "$usrhome_config" "$USRHOME_DIR/template/usrcfg/setfor-all-config.sh"
-    fi
-fi
-unset usrhome_config
+case "$USRHOME_SHELL" in
+    ksh*|pdksh)
+        # Use the same value as used in $USRHOME_DIR/dot/kshrc.ksh
+        USRHOME_POSIX_EXTENSION_LEVEL=4
+        export USRHOME_POSIX_EXTENSION_LEVEL
+
+        # Ensure that the ~/.kshrc file is executed for all Korn shell types
+        # even legacy ones that only execute the file identified by the ENV
+        # environment variable.
+        # Also required for pdksh (on OpenBSD/NetBSD) to load ~/.kshrc at all.
+        ENV="${HOME}/.kshrc"
+        export ENV
+        ;;
+
+    mksh)
+        USRHOME_POSIX_EXTENSION_LEVEL=4
+        export USRHOME_POSIX_EXTENSION_LEVEL
+        # - mksh login shell only process /etc/profile, nothing else.
+        # - mksh non-login interactive executes "$ENV" and fallsback to
+        #   ~/.mkshrc
+        # Therefore set ENV in all cases and source ~/.kshrc when in login
+        # to provide the same USRHOME user experience in login shells.
+        # Required for mksh (on Linux/Android)
+        #
+        ENV="${HOME}/.kshrc"
+        export ENV
+        # shellcheck source=./kshrc.ksh
+        . "$USRHOME_DIR/dot/kshrc.ksh"
+        ;;
+
+    # Busybox ash: strict POSIX core. with practical lightweight additions for embedded/BSD systems.
+    ash)
+        USRHOME_POSIX_EXTENSION_LEVEL=3
+        export USRHOME_POSIX_EXTENSION_LEVEL
+        # shellcheck source=../ibin/envfor-posix-shell
+        . "$USRHOME_DIR/ibin/envfor-posix-shell"
+        ;;
+
+    # yash : 100% POSIX-compliant (including POSIX.1-2024 compliance in --posix mode),
+    #        paired with a modern interactive engine.
+    yash)
+        USRHOME_POSIX_EXTENSION_LEVEL=2
+        export USRHOME_POSIX_EXTENSION_LEVEL
+        # shellcheck source=../ibin/envfor-posix-shell
+        . "$USRHOME_DIR/ibin/envfor-posix-shell"
+        ;;
+
+    # dash: ultra-strict & minimal.  Implements POSIX plus a tiny set of Debian Policy
+    #       requirement for maximum execution speed.
+    #       Does not support source, [[ ]] for example.
+    dash)
+        USRHOME_POSIX_EXTENSION_LEVEL=1
+        export USRHOME_POSIX_EXTENSION_LEVEL
+        # shellcheck source=../ibin/envfor-posix-shell
+        . "$USRHOME_DIR/ibin/envfor-posix-shell"
+        ;;
+
+    # post - strictest: strips out almost all non-POSIX extensions, even local and echo -n,
+    #                   to test scripts against bare POSIX standards.
+    posh)
+        USRHOME_POSIX_EXTENSION_LEVEL=0
+        export USRHOME_POSIX_EXTENSION_LEVEL
+        # shellcheck source=../ibin/envfor-posix-shell
+        . "$USRHOME_DIR/ibin/envfor-posix-shell"
+        ;;
+
+    # Bourne shell, but on many systems it's a wrapper.
+    # USRHOME leaves this alone, to prevent interfering with systems operations.
+    # - On macOS, /bin/sh is a thin C program that runs Bash 3.2 in strict POSIX mode
+    #   and does not source any file, so this code is never executed.
+    #   However, sh -l executes the login shell and then it sources /etc/profile
+    #   and ~/.profile (which under USRHOME is a symlink to this file) and then this
+    #   code executes: it prevents further execution to leave the shell intact and prevent
+    #   injecting unexpected behaviour.
+    sh)
+        return 0
+        ;;
+
+    bash|zsh)
+        printf -- "USRHOME ERROR: %s shell should not execute dot/profile.sh\n" "$USRHOME_SHELL"
+        return 1
+        ;;
+
+    tcsh|csh)
+        printf -- "USRHOME ERROR: %s shell is not supported: it's not a POSIX shell!\n" "$USRHOME_SHELL"
+        return 1
+        ;;
+
+    *)
+        printf -- "USRHOME ERROR: %s shell not supported!\n" "$USRHOME_SHELL"
+        return 1
+        ;;
+esac
 
 # ----------------------------------------------------------------------------
 # 5 - Trace Shell Configuration if required

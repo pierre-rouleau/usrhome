@@ -4,7 +4,7 @@
 # Purpose   : Define usrhome printing functions.
 # Created   : Monday, November  9 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-20 14:32:56 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-01 15:56:23 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -44,17 +44,15 @@
 # Dependencies
 # ------------
 #
-#
+# POSIX compliant shell.
 
 # ----------------------------------------------------------------------------
 # Code
 # ----
 #
 
-
 # Return success when the session policy permits printing.
-_usrhome_print_allowed()
-{
+_usrhome_print_allowed() {
     # return 0 when printing allowed
 
     [ "${USRHOME_PRINT_ENABLED-}" = 1 ] || return 1
@@ -68,8 +66,7 @@ _usrhome_print_allowed()
 
 # Return success when stderr is a terminal or the caller explicitly permits
 # a non-terminal stderr destination.
-_usrhome_stderr_allowed()
-{
+_usrhome_stderr_allowed() {
     # return 0 when printing allowed
 
     _usrhome_print_allowed || return 1
@@ -78,8 +75,7 @@ _usrhome_stderr_allowed()
 
 # --
 
-usrhome_printf()
-{
+usrhome_printf() {
     [ "$#" -gt 0 ] || return 0
 
     # Print text only when allowed.
@@ -91,8 +87,7 @@ usrhome_printf()
     fi
 }
 
-usrhome_printf_stderr()
-{
+usrhome_printf_stderr() {
     [ "$#" -gt 0 ] || return 0
 
     # Print text only when allowed.
@@ -104,8 +99,7 @@ usrhome_printf_stderr()
     fi
 }
 
-usrhome_printf_warning()
-{
+usrhome_printf_warning() {
     [ "$#" -gt 0 ] || return 0
 
     # Print text only when allowed.
@@ -123,8 +117,7 @@ usrhome_printf_warning()
     fi
 }
 
-usrhome_printf_error()
-{
+usrhome_printf_error() {
     [ "$#" -gt 0 ] || return 0
 
     # Print text only when allowed.
@@ -143,8 +136,7 @@ usrhome_printf_error()
 }
 
 
-usrhome_print_error()
-{
+usrhome_print_error() {
     [ "$#" -gt 0 ] || return 0
 
     # Arg: $1
@@ -159,8 +151,7 @@ usrhome_print_error()
     fi
 }
 
-usrhome_print_warning()
-{
+usrhome_print_warning() {
     [ "$#" -gt 0 ] || return 0
 
     # Arg: $1

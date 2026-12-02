@@ -1,0 +1,154 @@
+# Sourced script: setfor-posix-prompt  -*- mode: sh; -*-
+# shellcheck shell=sh
+#
+# Purpose   : Set PROMPT syetm for baisc POSIX shells.
+# Created   : Monday, November 30 2026.
+# Author    : Pierre Rouleau <prouleau001@gmail.com>
+# Time-stamp: <2026-12-01 20:18:56 EST, updated by Pierre Rouleau>
+# ----------------------------------------------------------------------------
+# Module Description
+# ------------------
+#
+# Helper that sets up the USRHOME prompt mechanism for the POSIX minimal
+# shells: dash, ash, yash and posh
+#
+
+# ----------------------------------------------------------------------------
+# Dependencies
+# ------------
+#
+# Strict POSIX compliance.
+
+# ----------------------------------------------------------------------------
+# Code
+# ----
+#
+#
+
+# Source this file only in interactive shells.
+# Return if the shell is not interactive.
+case $- in
+    *i*) ;;
+    *) return 0 ;;
+esac
+
+
+# ----------------------------------------------------------------------------
+# Shared POSIX prompt support for dash, ash, yash, and posh
+# Supports USRHOME_PROMPT_MODEL:
+#   0 : Do not modify PS1 (leave system/user default)
+#   1 : Plain/minimal prompt without ANSI colors (ideal for Emacs shell/dumb terminals)
+#   2 : Default colored prompt (shell tag, user@host, ~-abbreviated PWD)
+#   3 : Extended/multi-line colored prompt (adds timestamp/exit status or full context)
+
+# Default to prompt model 2 if unset
+: "${USRHOME_PROMPT_MODEL:=2}"
+
+# Cache static session info once
+_uh_user="${USER:-$(id -un)}"
+_uh_host="$(uname -n)"
+_uh_host="${_uh_host%%.*}"
+_uh_sh="${0##*/}"
+_uh_sh="${_uh_sh#-}"
+
+# Optional: Detect which shell is running for the prompt label
+if [ "$(id -u)" -eq 0 ]; then
+    _uh_pchar='#'
+else
+    _uh_pchar='$'
+fi
+
+# Generate ANSI color helpers (disabled if NO_COLOR is set or TERM=dumb)
+_uh_init_colors() {
+    if [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != "dumb" ]; then
+        _uh_esc=$(printf '\033')
+        _uh_c_reset="${_uh_esc}[0m"
+        _uh_c_cyan="${_uh_esc}[36m"
+        _uh_c_green="${_uh_esc}[32m"
+        _uh_c_blue="${_uh_esc}[34m"
+        _uh_c_yellow="${_uh_esc}[33m"
+        unset _uh_esc
+    else
+        _uh_c_reset=''
+        _uh_c_cyan=''
+        _uh_c_green=''
+        _uh_c_blue=''
+        _uh_c_yellow=''
+    fi
+}
+
+# Rebuild PS1 according to the active USRHOME_PROMPT_MODEL
+_uh_render_prompt() {
+    case "${USRHOME_PROMPT_MODEL:-2}" in
+        0)
+            # Leave PS1 untouched
+            return 0
+            ;;
+    esac
+
+    # Abbreviate $HOME to ~ in $PWD and retain the result.
+    # PS1 expands this variable when the prompt is displayed.
+    case "${PWD:-}" in
+        "$HOME")   _usrhome_prompt_dir='~' ;;
+        "$HOME"/*) _usrhome_prompt_dir="~${PWD#"$HOME"}" ;;
+        *)         _usrhome_prompt_dir="${PWD:-?}" ;;
+    esac
+
+    case "${USRHOME_PROMPT_MODEL:-2}" in
+        1)
+            # Model 1: Strictly uncolored, Emacs/dumb-terminal safe
+            PS1="[\${_uh_sh}] \${_uh_user}@\${_uh_host}:\${_usrhome_prompt_dir}${_uh_pchar} "
+            ;;
+        2)
+            # Model 2 (Default): Colored single-line prompt
+            _uh_init_colors
+            PS1="${_uh_c_cyan}[\${_uh_sh}]${_uh_c_reset} ${_uh_c_green}\${_uh_user}@\${_uh_host}${_uh_c_reset}:${_uh_c_blue}\${_usrhome_prompt_dir}${_uh_c_reset}${_uh_pchar} "
+            ;;
+        3)
+            # Model 3: Colored two-line prompt with working directory on top line
+            _uh_init_colors
+            _uh_nl='
+'
+            PS1="${_uh_c_cyan}[\${_uh_sh}]${_uh_c_reset} ${_uh_c_green}\${_uh_user}@\${_uh_host}${_uh_c_reset} ${_uh_c_yellow}\${_usrhome_prompt_dir}${_uh_c_reset}${_uh_nl}${_uh_pchar} "
+            unset _uh_nl
+            ;;
+        *)
+            printf 'usrhome: invalid USRHOME_PROMPT_MODEL "%s" (expected 0, 1, 2, or 3)\n' "$USRHOME_PROMPT_MODEL" >&2
+            return 1
+            ;;
+    esac
+
+}
+
+# Switch prompt model interactively (POSIX function + hyphenated alias)
+usrhome_prompt_model_to() {
+    case "${1:-}" in
+        0|1|2|3)
+            USRHOME_PROMPT_MODEL="$1"
+            export USRHOME_PROMPT_MODEL
+            _uh_render_prompt
+            ;;
+        current)
+            printf -- "Using prompt model %s\n"  "$USRHOME_PROMPT_MODEL"
+            ;;
+        *)
+            printf 'Usage: usrhome-prompt-model-to <0|1|2|3|current>\n' >&2
+            return 1
+            ;;
+    esac
+}
+
+alias usrhome-prompt-model-to='usrhome_prompt_model_to'
+
+# Wrap cd so dynamic ~-abbreviated $PWD stays updated when USRHOME manages PS1
+cd() {
+    command cd "$@" && _uh_render_prompt
+}
+
+# Initialize prompt on shell startup
+_uh_render_prompt
+
+# ----------------------------------------------------------------------------
+#  Local Variables:
+#  sh-shell: sh
+#  End:

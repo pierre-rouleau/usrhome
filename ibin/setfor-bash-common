@@ -4,20 +4,19 @@
 # Purpose   : Common Bash functions also used by configuration.
 # Created   : Friday, October  4 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-17 14:06:06 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-01 22:04:59 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
 #
-#
-
+# Implements a safe set-title that will not execute a command if the title
+# has text that looks like a command invocation, like '$(open .)'.
 
 # ----------------------------------------------------------------------------
 # Dependencies
 # ------------
 #
-#
-
+# Modern Bash
 
 # ----------------------------------------------------------------------------
 # Code
@@ -28,50 +27,114 @@
 # Topic: Title
 # ------------
 
+# set-title                         # Alias for set_title
+#   → set_title
+#       → usrhome-select-bash-prompt
+#           → usrhome__bash_title_attach
+#       → usrhome__bash_title_emit  # Immediate title update
+
+#
+# usrhome__bash_title_attach() adds a command to PS1. It does not expand PS1 itself.
+#
+# For example, it can change PS1 from:
+#    bash$
+# to:
+#    bash$ $(usrhome__bash_title_emit)
+#
+# Later, when Bash displays the prompt and promptvars is enabled:
+#
+#  - Bash runs usrhome__bash_title_emit() as a command substitution.
+#  - The function prints a terminal title sequence to standard error.
+#  - The terminal uses that sequence to update its title.
+#  - The command substitution contributes no text to the visible prompt,
+#    because the function does not print the title sequence to standard output.
+#
+# The PS1 variable still contains the fixed command.
+# Bash runs it again at the next prompt, so the terminal
+# title can reflect the current directory.
+#
+# The title text itself is not inserted into PS1. The function reads it as data, which avoids the $(open .) problem.
+
+
+
+usrhome__bash_title_emit()
+{
+    local _ub_screen _ub_host _ub_depth _ub_dir _ub_rendered
+
+    [ "${SHELL_IS_INTERACTIVE-}" = true ] || return 0     # on interactive shells only
+    [ -z "${INSIDE_EMACS-}" ] || return 0                 # never in a shell inside Emacs
+    [ -n "${TERM-}" ] && [ "$TERM" != dumb ] || return 0  # never in a dumb terminal
+    [ -t 2 ] || return 0        # check that stderr is the terminal (needed to update the title)
+
+    _ub_screen=${STY-}
+    if [[ $_ub_screen =~ ^(ttys)*[0-9]*\. ]]; then
+        _ub_screen=${_ub_screen#"${BASH_REMATCH[0]}"}
+    fi
+
+    _ub_host=${HOSTNAME-?}
+    _ub_host=${_ub_host%%.*}
+    _ub_depth="L${SHLVL-?}"
+    [ -z "${SSHPASS-}" ] || _ub_depth="${_ub_depth}+"
+
+    _ub_dir=${PWD-?}
+    if [ -n "${HOME-}" ]; then
+        case $_ub_dir in
+            "$HOME")   _ub_dir='~' ;;
+            "$HOME"/*) _ub_dir="~${_ub_dir#"$HOME"}" ;;
+        esac
+    fi
+
+    # [:todo 2026-12-01, by Pierre Rouleau: In future, add a USRHOME security
+    #                    control feature where text filtering could be setup
+    #                    to help filter any visual spoofing attempt.]
+    #
+    # Get the test to display as title
+    _ub_rendered=$(
+        printf '%s - %s (Bash %s: %s: %s:%s)' \
+            "$_ub_screen" "${title_text-}" \
+            "${BASH_VERSINFO[0]}.${BASH_VERSINFO[1]}" \
+            "$_ub_depth" "$_ub_host" "$_ub_dir"
+    ) || return 1
+
+
+
+    # Inside a terminal the Bash prompt logic makes Bash capture
+    # stdout from a command substitution and insert it inside the
+    # prompt.
+
+    # Print an OSC title sequence to stderr; it won't show up
+    # on stdout (and therefore not in the prompt text) and will
+    # reach the terminal which will use it to change the window title.
+    printf '\033]2;%s\007' "$_ub_rendered" >&2
+}
+
+usrhome__bash_title_attach()
+{
+    # shellcheck disable=SC2016 # match text that has this text verbatim; don't expand it.
+    case ${PS1-} in
+        *'$(usrhome__bash_title_emit)') ;;
+        *) PS1=${PS1-}'$(usrhome__bash_title_emit)' ;;
+    esac
+    export PS1
+}
 
 # Set terminal window title using current prompt when outside Emacs.
 set_title()
 {
-    if [ "$SHELL_IS_INTERACTIVE" = "true" ]; then
-        # Arguments: A list of words to use as title.
-        #  - Accepts no argument: clears the title text section..
-        #  - store into title_text as one shell 'word' string.
-        title_text="$*"
+    [ "${SHELL_IS_INTERACTIVE-}" = true ] || return 0
 
-        # re-build the prompt into PS1
-        usrhome-select-bash-prompt
+    title_text="$*"
+    USRHOME_TITLE=$title_text
+    export USRHOME_TITLE
 
-        # Build the extra sequence that controls the title.
-        if [ -n "$SSHPASS" ]; then
-            title_shell_depth="L${SHLVL}+"
-        else
-            title_shell_depth="L${SHLVL}"
-        fi
+    # The selector attaches the hook after selecting PS1.
+    usrhome-select-bash-prompt
 
-        # If inside a GNU screen session, include the GNU screen session title if there's one
-        if [ -n "$STY" ]; then
-            if [[ $STY =~ ^(ttys)*[0-9]*\. ]]; then
-                screen_title=${STY#"${BASH_REMATCH[0]}"}
-            else
-                screen_title=$STY
-            fi
-        else
-            screen_title=
-        fi
-
-        # Set the title by appending the title setting logic to the PS1.
-        title="\[\e]2;${screen_title} - ${title_text} (Bash \v: ${title_shell_depth}: \h:\w)\a\]"
-        if [ -z "$INSIDE_EMACS" ]; then
-            PS1=$PS1${title}
-        fi
-
-        # shellcheck disable=SC2090
-        export PS1
-        export USRHOME_TITLE="$title_text"
-    fi
+    # Update now, including before ssh4__remote starts a session.
+    usrhome__bash_title_emit
 }
 
-
+# ----------------------------------------------------------------------------
 # Topic: SSH
 # ----------
 

@@ -4,7 +4,7 @@
 # Purpose   : Set shell to use sdkman.
 # Created   : Wednesday, October  1 2025.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-18 11:25:56 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-01 11:23:03 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -36,19 +36,26 @@
 # Note: the $HOME/.sdkman/bin/sdkman-init.sh must be executed inside sub-shells
 #       otherwise the sdk command is no longer available inside them.
 
-export SDKMAN_DIR="$HOME/.sdkman"
-if [ -s "$HOME/.sdkman/bin/sdkman-init.sh" ]; then
-    # SDKMAN is installed outside the repository; ShellCheck cannot inspect it.
-    # shellcheck source=/dev/null
-    . "$HOME/.sdkman/bin/sdkman-init.sh"
-    # Use xargs to print all 3 lines of sdk version in 1 line, removing leading whitespaces.
-    # the xargs use either echo (to print each line separately) or printf (to print on the same line)
-    printf -- "\
+# Add Java support for Bash and Zsh but not to the other POSIX shells
+# because "$HOME/.sdkman/bin/sdkman-init.sh" only runs in Bash and zsh:
+# it is not written to be POSIX compliant.
+if [ "$USRHOME_POSIX_EXTENSION_LEVEL" -ge 10 ]; then
+    export SDKMAN_DIR="$HOME/.sdkman"
+    if [ -s "$HOME/.sdkman/bin/sdkman-init.sh" ]; then
+        # SDKMAN is installed outside the repository; ShellCheck cannot inspect it.
+        # shellcheck source=/dev/null
+        . "$HOME/.sdkman/bin/sdkman-init.sh"
+        # Use xargs to print all 3 lines of sdk version in 1 line, removing leading whitespaces.
+        # the xargs use either echo (to print each line separately) or printf (to print on the same line)
+        printf -- "\
 > Using:%s
 > With%s (sdkman:= the sdk command)\n" "$(java --version | xargs -I % echo '   %')" "$(sdk version | xargs -I % printf ' %')"
+    else
+        usrhome_printf_error 'use-sdkman: Missing startup file: %s\n' "$HOME/.sdkman/bin/sdkman-init.sh"
+        return 1
+    fi
 else
-    usrhome_printf_error 'use-sdkman: Missing startup file: %s\n' "$HOME/.sdkman/bin/sdkman-init.sh"
-    return 1
+    usrhome_printf_warning "%s can't execute sdkman-init.sh: CAN'T support Java!\n" "$USRHOME_SHELL"
 fi
 
 # ----------------------------------------------------------------------------

@@ -1,0 +1,103 @@
+# Sourced script: envfor-posix-shell  -*- mode: sh; -*-
+# shellcheck shell=sh
+#
+# Purpose   : Set basic POSIX shell environment for USRHOME.
+# Created   : Monday, November 30 2026.
+# Author    : Pierre Rouleau <prouleau001@gmail.com>
+# Time-stamp: <2026-12-01 17:08:15 EST, updated by Pierre Rouleau>
+# ----------------------------------------------------------------------------
+# Module Description
+# ------------------
+#
+#
+
+
+# ----------------------------------------------------------------------------
+# Dependencies
+# ------------
+#
+# When this file is sourced the following portions of USRHOME are expected to
+# be completed by the logic of $USRHOME_DIR/dot/profile.sh :
+#
+# - Setup of: USRHOME_DIR and USRHOME_DIR_USRCFG
+# - Setup of: SHELL_IS_INTERACTIVE, USRHOME_PRINT_ENABLED set to 1 printing is
+#             enabled, otherwise it is unset.
+# - Setup of: USRHOME_SHELL, usrhome__running_shell and USRHOME_POSIX_EXTENSION_LEVEL
+
+
+
+# ----------------------------------------------------------------------------
+# Code
+# ----
+#
+
+# Define USRHOME printing functions
+# ---------------------------------
+#
+# shellcheck source=../ibin/xtra/print-utilities.sh
+. "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
+
+# 2 - Determine User Shell Configuration
+# --------------------------------------
+#
+_usrhome_config="$USRHOME_DIR_USRCFG/setfor-all-config.sh"
+if [ -e "$_usrhome_config" ]; then
+    # shellcheck disable=SC1090
+    . "$_usrhome_config"
+else
+    if [ "$SHELL_IS_INTERACTIVE" = "true" ]; then
+        usrhome_printf_error "Cannot find the user's configuration file!
+\t Expected file: %s
+\t Please write it, use the template example as basis.
+\t The template is: %s\n"  "$_usrhome_config" "$USRHOME_DIR/template/usrcfg/setfor-all-config.sh"
+    fi
+fi
+unset _usrhome_config
+
+# 3 - Trace Shell Configuration if required
+# -----------------------------------------
+#
+# This script needs to source user configuration scripts to
+# figure out whether tracing is allowed, it sourced other files
+# that reported nested tracing.  The level must be reset to 1.
+if [ -n "$USRHOME_TRACE_LEVEL" ]; then
+    unset USRHOME_TRACE_LEVEL
+fi
+# Since this is called by $USRHOME_DIR/dot/profile.sh which does
+# not log it, log it here.
+#shellcheck disable=SC2088 # No tilde expansion is done and needed.  Just print ~.
+usrhome_trace_in "~/.profile.sh   --> \$USRHOME_DIR/dot/profile.sh"
+# Then log the current file
+usrhome_trace_in "\$USRHOME_DIR/ibin/envfor-posix-shell"
+
+# Update Path in sub-shells if not already done
+# ---------------------------------------------
+# source #3 (shown in diagram: zsh-bash-startup-01.png)
+# shellcheck source=../ibin/setfor-path
+. "$USRHOME_DIR/ibin/setfor-path"
+
+# Set the alias, define _usrhome_sanitize_path
+# --------------------------------------------
+# shellcheck source=../ibin/setfor-alias
+. "$USRHOME_DIR/ibin/setfor-alias"
+
+
+# Sanitize PATH
+# -------------
+#
+# Attempt to sanitize PATH.  On failure it will print a warning .
+# If that occurs, continue configuring the shell.
+_usrhome_sanitize_path || :
+
+
+# shellcheck source=../ibin/setfor-posix-prompt
+. "$USRHOME_DIR/ibin/setfor-posix-prompt"
+
+# ----------------------------------------------------------------------------
+# Cleanup
+usrhome_trace_out
+
+# ----------------------------------------------------------------------------
+#  Local Variables:
+#  sh-shell: sh
+#  End:
