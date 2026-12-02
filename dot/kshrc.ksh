@@ -4,7 +4,7 @@
 # Purpose   : ~/.kshrc file for USRHOME.
 # Created   : Thursday, November 26 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-29 09:27:23 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-01 20:28:39 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -33,6 +33,16 @@ case $- in
     *i*) ;;
     *) return 0 ;;
 esac
+
+# Set the USRHOME_POSIX_EXTENSION_LEVEL environment variable identifying
+# the POSIX feature set they support.  User scripts can use this to determine
+# whether a script should be executed or not (since not all scripts on the internet
+# used to setup environments support strict POSIX).
+#
+# Use the same value as used for Korn shell inside $USRHOME_DIR/dot/profile.sh
+
+USRHOME_POSIX_EXTENSION_LEVEL=4
+export USRHOME_POSIX_EXTENSION_LEVEL
 
 # Match the existing Bash and Zsh behavior for Emacs Tramp.
 if [ "${TERM-}" = dumb ] && [ -z "${INSIDE_EMACS-}" ]; then

@@ -4,7 +4,7 @@
 # Purpose   : ~/.profile - Sourced in login shell
 # Created   : Sunday, April  7 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-01 14:19:36 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-01 20:29:17 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -150,8 +150,10 @@ esac
 
 case "$USRHOME_SHELL" in
     ksh*|pdksh)
+        # Use the same value as used in $USRHOME_DIR/dot/kshrc.ksh
         USRHOME_POSIX_EXTENSION_LEVEL=4
         export USRHOME_POSIX_EXTENSION_LEVEL
+
         # Ensure that the ~/.kshrc file is executed for all Korn shell types
         # even legacy ones that only execute the file identified by the ENV
         # environment variable.
