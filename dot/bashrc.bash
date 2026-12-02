@@ -5,7 +5,7 @@
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
 # Copyright (C) 2024, 2026 by Pierre Rouleau
 # Created   : Monday, April  8 2024.
-# Time-stamp: <2026-12-01 11:03:36 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-01 21:16:06 EST, updated by Pierre Rouleau>
 #
 # ----------------------------------------------------------------------------
 # Module Description
@@ -532,6 +532,10 @@ usrhome-select-bash-prompt()
                     ;;
             esac
         fi
+    fi
+    # The first selector call occurs before the title helpers are sourced.
+    if declare -F usrhome__bash_title_attach >/dev/null; then
+        usrhome__bash_title_attach
     fi
 }
 
