@@ -4,7 +4,7 @@
 # Purpose   : USRHOME interactive startup file for Yash (~/.shrc)
 # Created   : Wednesday, December  2 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-03 16:34:44 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-03 16:56:09 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -132,14 +132,13 @@ unset _usrhome_config
 # 7 - Configure PATH
 # ------------------
 #
+# The interactive RC phase is no longer the login configuration phase.
+case $- in
+    *i*) unset USRHOME__IN_LOGIN ;;
+esac
+
 # shellcheck source=../ibin/setfor-path
 . "$USRHOME_DIR/ibin/setfor-path"
-
-
-if [ -r "$USRHOME_DIR/ibin/setfor-path" ]; then
-    # shellcheck source=../ibin/setfor-path
-    . "$USRHOME_DIR/ibin/setfor-path"
-fi
 
 # ----------------------------------------------------------------------------
 # 8 - Set the alias, define _usrhome_sanitize_path
