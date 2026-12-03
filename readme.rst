@@ -2686,31 +2686,50 @@ Local variables in USRHOME shell functions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Some, but not all POSIX shells supports the **local** keyword.
-Therefore USRHOME code does not use it.  Instead it declares functions
-variables in the global scope, uses the ``_uh_`` prefix and **unset** the
-variable before returning from the function.
+Therefore USRHOME code does not use it.
+
+- Try to avoid the use of variables if possible.
+- If a variable is needed, use a variable name with the following format:
+
+  1) One of the following prefixes:
+
+     - ``_uh_``
+     - ``_usrhome_``
+
+  2) A scope identifier, normally an abbreviation representing the enclosing
+     function to prevent clash with other functions that may be used in the
+     same call stack,
+
+  3) the intent name describing the purpose of the variable.
+
+The function code must **unset** each variable used on every return path.
+
+Also remember that these variables have global scope!  Therefore a re-entrant
+or recursive function must use them with care: preserving their previous value
+and restoring their previous value on return.
 
 For example:
 
+
 .. code:: sh
 
-           _usrhome_add_path() {
-               _uh_dir="$1"
-               case ":${PATH}:" in
-                   *:"${_uh_dir}":*) ;;
-                   *) PATH="${_uh_dir}${PATH:+:${PATH}}" ;;
-               esac
-               unset _uh_dir
-           }
+          usrhome_some_function () {
+             _uh_sf_count=0
+             ....
+             unset _uh_sf_count
+          }
+
+
 
 Also note that the code should place the opening brace on the same line as the
-function name to be 100% POSIX compliant.  Placing the opening brace on the
-next line is valid in modern POSIX shells (dash, ksh93, bash, zsh), though
-historically failed in some very old SVR2/SVR3 Bourne shells and looks unusual
-in shell linters (shellcheck prefers same-line).
+function name to also support some old shells that did not accept the opening
+brace on the same line.  Placing the opening brace on the next line is valid
+in all POSIX-compliant shells (dash, ksh93, bash, zsh), though historically
+failed in some very old SVR2/SVR3 Bourne shells and looks unusual in shell
+linters (shellcheck prefers same-line).
 
 **NOTE:**  USRHOME current code does not fully comply with this rule and will
-be updated soon to comply with it.
+be updated to comply with it.
 
 .. ---------------------------------------------------------------------------
 
