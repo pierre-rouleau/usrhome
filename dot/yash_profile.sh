@@ -4,7 +4,7 @@
 # Purpose   : USRHOME ~/.yash_profile: login startup for the yash shell.
 # Created   : Wednesday, December  2 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-03 15:44:55 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-03 16:32:05 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -98,12 +98,13 @@ case "$-" in
 esac
 
 
-# 1. Optionally load /etc/profile (Yash does not read it automatically;
-#    needed on systems like macOS where /usr/libexec/path_helper runs there).
-if [ -r /etc/profile ] && [ -z "${USRHOME__ETC_PROFILE_SOURCED:-}" ]; then
-    USRHOME__ETC_PROFILE_SOURCED=1
-    . /etc/profile
-fi
+#[:todo 2026-12-03, by Pierre Rouleau: the following cause a crash inside macOS /etc/profile - Fix that??]
+# # 1. Optionally load /etc/profile (Yash does not read it automatically;
+# #    needed on systems like macOS where /usr/libexec/path_helper runs there).
+# if [ -r /etc/profile ] && [ -z "${USRHOME__ETC_PROFILE_SOURCED:-}" ]; then
+#     USRHOME__ETC_PROFILE_SOURCED=1
+#     . /etc/profile
+# fi
 
 # ----------------------------------------------------------------------------
 # 4.1 Mark that we are inside a login shell (unexported, matching USRHOME convention)

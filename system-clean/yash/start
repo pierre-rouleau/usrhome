@@ -1,0 +1,63 @@
+#!/bin/sh
+# SH FILE: start
+#
+# Purpose   : Start a yash shel in macOS.
+# Created   : Monday, November 30 2026.
+# Author    : Pierre Rouleau <prouleau001@gmail.com>
+# Time-stamp: <2026-12-03 16:25:21 EST, updated by Pierre Rouleau>
+# ----------------------------------------------------------------------------
+# Module Description
+# ------------------
+#
+# A start script to setup a macOS system-specific clean yash shell.
+#
+# To use it:
+#
+#  - Create a new Terminal setting for this shell.  Inside it:
+#    - Inside the Shell tab:
+#      - Check the 'Run Command' field,
+#        - Store the absolute path of this file inside the field.
+#      - Un-check the 'Run inside shell' field.
+#      - Add -yash to the list of processes listed in the list box
+#        under the button: 'Ask before closing/Only if thre are processes other than the login shell and:'
+#
+# The yash shell does not write an history or in any other files in HOME.
+
+# ----------------------------------------------------------------------------
+# Dependencies
+# ------------
+#
+# macOS, Terminal app, zsh, yash.
+
+# ----------------------------------------------------------------------------
+# Code
+# ----
+#
+# The following uses:
+#
+# • env -i: Wipes inherited variables cleanly before explicitly passing HOME, USER, LOGNAME, TERM, and PATH.
+# • ENV="$HOME/.profile: to
+# • /bin/zsh -c 'exec -a -yash /bin/yash': Because POSIX /bin/sh (yash) does not
+#   support the -a flag on exec, use /bin/zsh -c to set argv[0] to -yash (login shell).
+#   Terminal recognizes the - prefix as a login session, allowing the red close button to
+#   terminate it cleanly when the -yash is listed in the settings process list
+#
+# This is a terminal launcher script that uses zsh, or dash.
+# - We do not want all of USRHOME configuration for Zsh or dash to execute.
+# - To prevent that set USRHOME_TERMINAL_LAUNCHER to 1
+#   - $USRHOME_DIR/dot/zshenv.zsh will detect it, unset it and return
+#     from the script file to prevent execution of USRHOME startup for zsh.
+
+exec /usr/bin/env -i \
+  HOME="$HOME" \
+  USER="$USER" \
+  LOGNAME="$LOGNAME" \
+  TERM="${TERM:-xterm-256color}" \
+  PATH="/usr/bin:/bin:/usr/sbin:/sbin" \
+  USRHOME_TERMINAL_LAUNCHER=1 \
+  /bin/zsh -c 'exec -a -yash /opt/homebrew/bin/yash'
+
+# ----------------------------------------------------------------------------
+# Local Variables:
+# sh-shell: sh
+# End:
