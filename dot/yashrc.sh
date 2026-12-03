@@ -4,7 +4,7 @@
 # Purpose   : USRHOME interactive startup file for Yash (~/.shrc)
 # Created   : Wednesday, December  2 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-03 16:15:46 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-03 16:34:44 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -112,7 +112,7 @@ esac
 #
 # Read user's configuration if it was not already done in $USRHOME_DIR/dot/yash_profile.sh
 
-if [ -z "$_usrhome_config"]; then
+if [ -z "$_usrhome_config" ]; then
     _usrhome_config="$USRHOME_DIR_USRCFG/setfor-all-config.sh"
     if [ -r "$_usrhome_config" ]; then
         # shellcheck disable=SC1090
