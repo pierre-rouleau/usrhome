@@ -4,7 +4,7 @@
 # Purpose   : Set USRHOME command aliases common to bash and zsh shells.
 # Created   : Friday, April 12 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-27 14:40:54 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-03 10:50:47 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -942,7 +942,7 @@ __git__cln()
 }
 alias git-cln=__git__cln
 
-alias use-git-extra='source $USRHOME_DIR/ibin/envfor-git-extra'
+alias use-git-extra='. $USRHOME_DIR/ibin/envfor-git-extra'
 
 # ----------------------------------------------------------------------------
 # Topic: Alias: Environment Setup Control
@@ -956,10 +956,22 @@ alias use-diff='. $USRHOME_DIR/ibin/envfor-diff'
 alias append-to-path=append_to_path
 alias prepend-to-path=prepend_to_path
 #
-# Note: `source` is required in the following alias.
-#       `.` does not work because under POSIX it does not accept an argument!
-#        So: Do NOT replace `source` by `.` in the following line!!
-alias manpath-extend='source $USRHOME_DIR/ibin/do-extend-manpath verbose'
+# Note: `.` does not work because under POSIX; it does not accept an argument!
+#        POSIX does not support source (which does accept an argument).
+#        So: the implementation uses a shell function that injects the
+#            verbose argument using what is available under POSIX:  set --
+#            before sourcing the helper file.
+#            then an alias creates the command with hyphen in its name.
+usrhome_manpath_extend() {
+    if [ "$#" -eq 0 ]; then
+        set -- verbose
+    else
+        set -- verbose "$@"
+    fi
+    . "$USRHOME_DIR/ibin/do-extend-manpath"
+}
+alias manpath-extend=usrhome_manpath_extend
+
 
 if [ "${os_name}" = "Darwin" ]; then
     alias use-gcc14='. $USRHOME_DIR/ibin/envfor-gcc14-on-macos'

@@ -4,7 +4,7 @@
 # Purpose   : Set/extend MANPATH from manpath output; safe to re-source.
 # Created   : Sunday, May 26 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-17 11:30:28 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-03 12:05:13 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 
 # Module Description
@@ -14,7 +14,8 @@
 # Source (include) this file inside other sourced files before adding to the
 # MANPATH value.
 #
-# On some systems MANPATH is set to an invalid value of ":".
+# On some systems MANPATH is set to ":".
+#
 # In the man utility, a leading or trailing colon in MANPATH tells the system
 # to include the default system manual paths in addition to whatever custom
 # paths you've added.
@@ -25,7 +26,6 @@
 # does.  This is why the colon is removed and replaced by the list printed by
 # the manpath utility.
 #
-#
 # If your system has an extra set of man directories somewhere outside of the
 # standard places, identify them inside the MANPATH_EXTRA_BEFORE or
 # MANPATH_EXTRA_AFTER variables.  The value of MANPATH_EXTRA_BEFORE is
@@ -34,7 +34,7 @@
 #
 # Usage:
 #  - Source it with: . "$USRHOME_DIR/ibin/do-extend-manpath"
-#  - To print info : . "$USRHOME_DIR/ibin/do-extend-manpath" verbose
+#  - To print info, use : manpath-extend   or   usrhome_manpath_extend
 #
 # To activate the verbose output you may also set the MANPATH_SHOW_IF_MODIFIED
 # environment variable to the value: true
@@ -43,6 +43,37 @@
 # Code
 # ----
 #
+
+print_usage() {
+    printf "\
+manpath-extend: extends MANPATH: add system directories, others if requested.
+
+ • Usage:  manpath-extend -h|--help
+
+      Print this help information.
+
+ • Usage:  manpath-extend
+
+      Extend MANPATH to explicitly include the directories it would have
+      if MANPATH was set to \":\"; the system MAN directories.
+      It also:
+      - prepend any directory identified in MANPATH_EXTRA_BEFORE to MANPATH,
+      - append  any directory identified by MANPATH_EXTRA_AFTER to MANPATH.
+
+      Making all directories explicit inside the MANPATH environment variable
+      helps several programs that use it to extend man capabilities such as
+      Emacs.\n"
+}
+
+if [ "$2" = "-h" ] || [ "$2" = "--help" ]; then
+    print_usage
+    return 0
+fi
+if [ -n "$2" ]; then
+    print_usage
+    return 1
+fi
+
 # Code strategy
 
 # - Always compute the fresh manpath/manpath -g output, regardless of whether

@@ -1130,6 +1130,28 @@ USRHOME Command Name               Description
                                      list!
                                    - This is an alias to `prepend_to_path`_.
 
+`manpath-extend`_ [-h|--help]      Extends MANPATH: add system directories, others if requested.
+
+                                   - Usage:  ``manpath-extend -h|--help``
+
+                                     Print this help information.
+
+                                   - Usage:  ``manpath-extend``
+
+                                     Extend MANPATH to explicitly include the directories it would have
+                                     if MANPATH was set to ":"; the system MAN directories.
+                                     It also:
+
+                                     - prepend any directory identified in MANPATH_EXTRA_BEFORE to MANPATH,
+                                     - append  any directory identified by MANPATH_EXTRA_AFTER to MANPATH.
+
+                                     Making all directories explicit inside the MANPATH environment variable
+                                     helps several programs that use it to extend man capabilities such as
+                                     Emacs.
+
+                                   The command is an alias to a shell function
+                                   that sources the file `ibin/do-extend-manpath`_.
+
 `showpath`_ [-n] [varname][PATH]   Print the value of PATH, MANPATH or LIBPATH, or any PATH
                                    specific environment variable placing each directory
                                    in its own line.
@@ -4195,7 +4217,8 @@ Thanks!
 .. _to ibin/envfor-diff:                  ibin/setfor-alias#L955
 .. _append-to-path:                       ibin/setfor-alias#L956
 .. _prepend-to-path:                      ibin/setfor-alias#L957
-.. _to ibin/envfor-mk-diffo:              ibin/setfor-alias#L972
+.. _manpath-extend:                       ibin/setfor-alias#L973
+.. _to ibin/envfor-mk-diffo:              ibin/setfor-alias#L984
 .. _append_to_path:                       ibin/setfor-path#L40
 .. _prepend_to_path:                      ibin/setfor-path#L88
 .. _Dired:      https://pierre-rouleau.github.io/pel/pel-table-based-documentation1/mode-dired.pdf
@@ -4221,6 +4244,7 @@ Thanks!
 .. _Using the Emacs stand-alone processes, daemon and clients: https://github.com/pierre-rouleau/pel/blob/master/doc/emacs-daemon.rst.txt
 .. _ibin/do-info-shell:                   ibin/do-info-shell
 .. _kshrc.ksh:                            dot/kshrc.ksh
+.. _ibin/do-extend-manpath:               ibin/do-extend-manpath
 
 .. ---------------------------------------------------------------------------
 
