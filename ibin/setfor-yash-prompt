@@ -4,7 +4,7 @@
 # Purpose   : Set PROMPT mechanism for the yash shell.
 # Created   : Wednesday, December  2 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-03 12:13:04 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-03 16:09:21 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -40,12 +40,36 @@ esac
 #     [:todo 2026-12-02, by Pierre Rouleau: Add support for YASH_PS1R in the future??]
 #  - Use Yash zero-width aware \f codes instead of the ANSI escape codes.
 #
+
+# Dedicated Style Variables (PS1S and PS2S).
+#
+# According to the yash interactive mode documentation, PS1S controls the font
+# style of user-typed text at the primary prompt (PS1), while PS2S does the
+# same for the secondary continuation prompt (PS2).
+#
+# Font Specification Notation (\fo).
+#
+# yash uses its own \f notation rather than raw ANSI codes in prompt
+# variables. In yash's default configuration (yashrc), PS1S is set to \fo,
+# where o stands for bold (alongside i for dim, x for invisible, and D for
+# normal/default).
+#
+# Automatic Line-Editing Reset.
+#
+# Because yash's built-in line editor (le) manages PS1S directly, it outputs
+# the ANSI sequence for bold when rendering your typed input buffer and
+# automatically outputs a reset sequence (\fD / \e[0m) as soon as you press
+# Enter. This ensures your command's output is never accidentally bolded.
+#
+
 #
 # Supports USRHOME_PROMPT_MODEL:
 #   0 : Do not modify YASH_PS1 (leave system/user default)
 #   1 : Plain/minimal prompt without ANSI colors (ideal for Emacs shell/dumb terminals)
 #   2 : Default colored prompt (shell tag, user@host, ~-abbreviated PWD)
 #   3 : Extended/multi-line colored prompt (adds timestamp/exit status or full context)
+#
+#
 
 # Default to prompt model 2 if unset
 : "${USRHOME_PROMPT_MODEL:=2}"
@@ -68,7 +92,7 @@ fi
 _uh_init_colors() {
     if [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != "dumb" ]; then
         _uh_c_reset='\fD.'
-        _uh_c_bold='\ft.'
+        _uh_c_bold='\fo.'
         _uh_c_default='\fd.'
         _uh_c_black='\fk.'
         _uh_c_blue='\fb.'
@@ -136,6 +160,10 @@ _uh_render_prompt() {
             return 1
             ;;
     esac
+
+    # Also render typed command in bold:
+    PS1S='\fo'
+    export PS1S
 }
 
 # Switch prompt model interactively (POSIX function + hyphenated alias)
