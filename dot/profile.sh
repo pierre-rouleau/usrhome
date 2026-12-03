@@ -4,7 +4,7 @@
 # Purpose   : ~/.profile - Sourced in login shell
 # Created   : Sunday, April  7 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-01 20:29:17 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-03 14:03:42 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -149,7 +149,7 @@ esac
 #
 
 case "$USRHOME_SHELL" in
-    ksh*|pdksh)
+    ksh*|oksh|pdksh|mksh)
         # Use the same value as used in $USRHOME_DIR/dot/kshrc.ksh
         USRHOME_POSIX_EXTENSION_LEVEL=4
         export USRHOME_POSIX_EXTENSION_LEVEL
@@ -162,34 +162,9 @@ case "$USRHOME_SHELL" in
         export ENV
         ;;
 
-    mksh)
-        USRHOME_POSIX_EXTENSION_LEVEL=4
-        export USRHOME_POSIX_EXTENSION_LEVEL
-        # - mksh login shell only process /etc/profile, nothing else.
-        # - mksh non-login interactive executes "$ENV" and fallsback to
-        #   ~/.mkshrc
-        # Therefore set ENV in all cases and source ~/.kshrc when in login
-        # to provide the same USRHOME user experience in login shells.
-        # Required for mksh (on Linux/Android)
-        #
-        ENV="${HOME}/.kshrc"
-        export ENV
-        # shellcheck source=./kshrc.ksh
-        . "$USRHOME_DIR/dot/kshrc.ksh"
-        ;;
-
     # Busybox ash: strict POSIX core. with practical lightweight additions for embedded/BSD systems.
     ash)
         USRHOME_POSIX_EXTENSION_LEVEL=3
-        export USRHOME_POSIX_EXTENSION_LEVEL
-        # shellcheck source=../ibin/envfor-posix-shell
-        . "$USRHOME_DIR/ibin/envfor-posix-shell"
-        ;;
-
-    # yash : 100% POSIX-compliant (including POSIX.1-2024 compliance in --posix mode),
-    #        paired with a modern interactive engine.
-    yash)
-        USRHOME_POSIX_EXTENSION_LEVEL=2
         export USRHOME_POSIX_EXTENSION_LEVEL
         # shellcheck source=../ibin/envfor-posix-shell
         . "$USRHOME_DIR/ibin/envfor-posix-shell"
@@ -205,8 +180,9 @@ case "$USRHOME_SHELL" in
         . "$USRHOME_DIR/ibin/envfor-posix-shell"
         ;;
 
-    # post - strictest: strips out almost all non-POSIX extensions, even local and echo -n,
+    # posh - strictest: strips out almost all non-POSIX extensions, even local and echo -n,
     #                   to test scripts against bare POSIX standards.
+    #      - not used by any OS; used to test POSIX compliance of scripts.
     posh)
         USRHOME_POSIX_EXTENSION_LEVEL=0
         export USRHOME_POSIX_EXTENSION_LEVEL
@@ -226,8 +202,9 @@ case "$USRHOME_SHELL" in
         return 0
         ;;
 
-    bash|zsh)
-        printf -- "USRHOME ERROR: %s shell should not execute dot/profile.sh\n" "$USRHOME_SHELL"
+    bash|zsh|yash)
+        printf -- "USRHOME ERROR: %s shell should not execute dot/profile.sh
+\t This shell has shell specific startup files in USRHOME/dot.\n" "$USRHOME_SHELL"
         return 1
         ;;
 
@@ -237,7 +214,9 @@ case "$USRHOME_SHELL" in
         ;;
 
     *)
-        printf -- "USRHOME ERROR: %s shell not supported!\n" "$USRHOME_SHELL"
+        printf -- "USRHOME ERROR: %s shell not supported by $USRHOME_DIR/dot/profile.sh!
+\t If you have this shell installed, it may not be properly initialized.
+\t It is probably best to exit from it!\n" "$USRHOME_SHELL"
         return 1
         ;;
 esac

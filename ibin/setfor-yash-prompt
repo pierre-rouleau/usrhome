@@ -1,0 +1,172 @@
+# Sourced script: setfor-yash-prompt  -*- mode: sh; -*-
+# shellcheck shell=sh
+#
+# Purpose   : Set PROMPT mechanism for the yash shell.
+# Created   : Wednesday, December  2 2026.
+# Author    : Pierre Rouleau <prouleau001@gmail.com>
+# Time-stamp: <2026-12-03 12:13:04 EST, updated by Pierre Rouleau>
+# ----------------------------------------------------------------------------
+# Module Description
+# ------------------
+#
+#
+
+
+# ----------------------------------------------------------------------------
+# Dependencies
+# ------------
+#
+# The yash shell
+
+
+# ----------------------------------------------------------------------------
+# Code
+# ----
+#
+#
+# Source this file only in interactive shells.
+# Return if the shell is not interactive.
+case $- in
+    *i*) ;;
+    *) return 0 ;;
+esac
+
+
+# ----------------------------------------------------------------------------
+# Prompt support for yash:
+#
+#  - Use YASH_PS1 instead of PS1
+#  -  YASH_PS1R is supported by yash but currently not supported.
+#     [:todo 2026-12-02, by Pierre Rouleau: Add support for YASH_PS1R in the future??]
+#  - Use Yash zero-width aware \f codes instead of the ANSI escape codes.
+#
+#
+# Supports USRHOME_PROMPT_MODEL:
+#   0 : Do not modify YASH_PS1 (leave system/user default)
+#   1 : Plain/minimal prompt without ANSI colors (ideal for Emacs shell/dumb terminals)
+#   2 : Default colored prompt (shell tag, user@host, ~-abbreviated PWD)
+#   3 : Extended/multi-line colored prompt (adds timestamp/exit status or full context)
+
+# Default to prompt model 2 if unset
+: "${USRHOME_PROMPT_MODEL:=2}"
+
+# Cache static session info once
+_uh_user="${USER:-$(id -un)}"
+_uh_host="$(uname -n)"
+_uh_host="${_uh_host%%.*}"
+_uh_sh="${0##*/}"
+_uh_sh="${_uh_sh#-}"
+
+# Optional: Detect which shell is running for the prompt label
+if [ "$(id -u)" -eq 0 ]; then
+    _uh_pchar='#'
+else
+    _uh_pchar='$'
+fi
+
+# Generate ANSI color helpers (disabled if NO_COLOR is set or TERM=dumb)
+_uh_init_colors() {
+    if [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != "dumb" ]; then
+        _uh_c_reset='\fD.'
+        _uh_c_bold='\ft.'
+        _uh_c_default='\fd.'
+        _uh_c_black='\fk.'
+        _uh_c_blue='\fb.'
+        _uh_c_cyan='\fc.'
+        _uh_c_green='\fg.'
+        _uh_c_magenta='\fm.'
+        _uh_c_red='\fr.'
+        _uh_c_white='\fw.'
+        _uh_c_yellow='\fy.'
+    else
+        _uh_c_reset=''
+        _uh_c_bold=''
+        _uh_c_default=''
+        _uh_c_black=''
+        _uh_c_blue=''
+        _uh_c_cyan=''
+        _uh_c_green=''
+        _uh_c_magenta=''
+        _uh_c_red=''
+        _uh_c_white=''
+        _uh_c_yellow=''
+    fi
+}
+
+# Rebuild YASH_PS1 according to the active USRHOME_PROMPT_MODEL
+_uh_render_prompt() {
+    case "${USRHOME_PROMPT_MODEL:-2}" in
+        0)
+            # Leave YASH_PS1 untouched
+            return 0
+            ;;
+    esac
+
+    # Abbreviate $HOME to ~ in $PWD and retain the result.
+    # YASH_PS1 expands this variable when the prompt is displayed.
+    case "${PWD:-}" in
+        "$HOME")   _usrhome_prompt_dir='~' ;;
+        "$HOME"/*) _usrhome_prompt_dir="~${PWD#"$HOME"}" ;;
+        *)         _usrhome_prompt_dir="${PWD:-?}" ;;
+    esac
+
+    case "${USRHOME_PROMPT_MODEL:-2}" in
+        1)
+            # Model 1: Strictly uncolored, Emacs/dumb-terminal safe
+            YASH_PS1="[\${_uh_sh}] \${_uh_user}@\${_uh_host}:\${_usrhome_prompt_dir}${_uh_pchar} "
+            export YASH_PS1
+            ;;
+        2)
+            # Model 2 (Default): Colored single-line prompt
+            _uh_init_colors
+            YASH_PS1="${_uh_c_cyan}[\${_uh_sh}]${_uh_c_reset} ${_uh_c_green}\${_uh_user}@\${_uh_host}${_uh_c_reset}:${_uh_c_blue}\${_usrhome_prompt_dir}${_uh_c_reset}${_uh_pchar} "
+            export YASH_PS1
+            ;;
+        3)
+            # Model 3: Colored two-line prompt with working directory on top line
+            _uh_init_colors
+            _uh_nl='
+'
+            YASH_PS1="${_uh_c_cyan}[\${_uh_sh}]${_uh_c_reset} ${_uh_c_green}\${_uh_user}@\${_uh_host}${_uh_c_reset} ${_uh_c_yellow}\${_usrhome_prompt_dir}${_uh_c_reset}${_uh_nl}${_uh_pchar} "
+            export YASH_PS1
+            unset _uh_nl
+            ;;
+        *)
+            printf 'usrhome: invalid USRHOME_PROMPT_MODEL "%s" (expected 0, 1, 2, or 3)\n' "$USRHOME_PROMPT_MODEL" >&2
+            return 1
+            ;;
+    esac
+}
+
+# Switch prompt model interactively (POSIX function + hyphenated alias)
+usrhome_prompt_model_to() {
+    case "${1:-}" in
+        0|1|2|3)
+            USRHOME_PROMPT_MODEL="$1"
+            export USRHOME_PROMPT_MODEL
+            _uh_render_prompt
+            ;;
+        current)
+            printf -- "Using prompt model %s\n"  "$USRHOME_PROMPT_MODEL"
+            ;;
+        *)
+            printf 'Usage: usrhome-prompt-model-to <0|1|2|3|current>\n' >&2
+            return 1
+            ;;
+    esac
+}
+
+alias usrhome-prompt-model-to='usrhome_prompt_model_to'
+
+# Wrap cd so dynamic ~-abbreviated $PWD stays updated when USRHOME manages YASH_PS1
+cd() {
+    command cd "$@" && _uh_render_prompt
+}
+
+# Initialize prompt on shell startup
+_uh_render_prompt
+
+# ----------------------------------------------------------------------------
+#  Local Variables:
+#  sh-shell: sh
+#  End:
