@@ -16,7 +16,7 @@ bin/other/ausyscall-lookup.awk
 .DS_Store
 
 # Locally rendered files
-readme.html
+*.html
 
 # executable files compiled locally
 bin/compiled/cpp/clang-version/clang-version
