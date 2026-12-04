@@ -4,7 +4,7 @@
 # Purpose   : Define usrhome printing functions.
 # Created   : Monday, November  9 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-04 11:41:02 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 17:15:49 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -99,7 +99,7 @@ usrhome_stdout_filter() {
 
 usrhome_stderr_filter() {
     # print stdin to stderr only if allowed
-    if _usrhome_print_allowed; then
+    if _usrhome_stderr_allowed; then
         cat >&2
     else
         cat >/dev/null
