@@ -4,7 +4,7 @@
 # Purpose   : Define usrhome printing functions.
 # Created   : Monday, November  9 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-01 15:56:23 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 11:41:02 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -51,6 +51,19 @@
 # ----
 #
 
+# 1 - Prevent multiple sourcing of this file
+# ------------------------------------------
+#
+# Guard against double-sourcing within the same shell process
+if [ -n "${USRHOME__PRINT_UTILITIES_SOURCED:-}" ]; then
+    return 0
+fi
+USRHOME__PRINT_UTILITIES_SOURCED=1
+
+# ----------------------------------------------------------------------------
+# Define Printing Functions
+# -------------------------
+
 # Return success when the session policy permits printing.
 _usrhome_print_allowed() {
     # return 0 when printing allowed
@@ -71,6 +84,26 @@ _usrhome_stderr_allowed() {
 
     _usrhome_print_allowed || return 1
     [ -t 2 ] || [ "${USRHOME_STDERR_PRINT_TO_PIPE-}" = 1 ]
+}
+
+# --
+
+usrhome_stdout_filter() {
+    # print stdin to stdout only if allowed
+    if _usrhome_print_allowed; then
+        cat
+    else
+        cat >/dev/null
+    fi
+}
+
+usrhome_stderr_filter() {
+    # print stdin to stderr only if allowed
+    if _usrhome_print_allowed; then
+        cat >&2
+    else
+        cat >/dev/null
+    fi
 }
 
 # --
