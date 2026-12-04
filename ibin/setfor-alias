@@ -4,7 +4,7 @@
 # Purpose   : Set USRHOME command aliases common to bash and zsh shells.
 # Created   : Friday, April 12 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-04 13:42:26 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 15:58:17 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -292,7 +292,9 @@ if [ -z "$USRHOME_USE_PIKE" ] || [ "$USRHOME_USE_PIKE" = "0" ]; then
     {
         __set__ls_options
         if [ "$#" -eq 0 ]; then
-            ( ls -d "${_sa_usrhome_ls_color_flag}" -- */ ) 2> /dev/null
+            # If there is no option: make sure to leave nothing in place.
+            # ${var:+value} syntax: if var is set and non-empty: substitute to value, otherwise substitute nothing.
+            ( ls -d ${_sa_usrhome_ls_color_flag:+"$_sa_usrhome_ls_color_flag"} -- */ ) 2> /dev/null
         elif [ $# -gt 1 ]; then
             usrhome_printf_error 'lsd does not support glob, and more than 1 argument.
 \t You provided %s arguments.
