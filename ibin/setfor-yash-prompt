@@ -4,7 +4,7 @@
 # Purpose   : Set PROMPT mechanism for the yash shell.
 # Created   : Wednesday, December  2 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-04 13:40:10 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 14:05:35 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -30,7 +30,6 @@ case $- in
     *i*) ;;
     *) return 0 ;;
 esac
-
 
 # ----------------------------------------------------------------------------
 # Prompt support for yash:
@@ -151,23 +150,27 @@ _uh_render_prompt() {
     case "${USRHOME_PROMPT_MODEL:-2}" in
         1)
             # Model 1: Strictly uncolored, Emacs/dumb-terminal safe
-            YASH_PS1='$(_uh_prompt_status "$?" plain) '"[\${_uh_sh}] \${_uh_user}@\${_uh_host}:\${_usrhome_prompt_dir}${_uh_pchar} "
+            # shellcheck disable=SC2016 # Yash expands this when displaying the prompt.
+            _uh_meta='$(_uh_prompt_status ${?} plain) ${_uh_elapsed-} L${SHLVL:-?} $(date +%H:%M:%S) '
+            YASH_PS1="${_uh_meta}[\${_uh_sh}] \${_uh_user}@\${_uh_host}:\${_usrhome_prompt_dir}${_uh_pchar} "
             export YASH_PS1
+            #unset _uh_meta
             ;;
         2)
             # Model 2 (Default): Colored single-line prompt
-            _uh_init_colors
-            YASH_PS1='$(_uh_prompt_status "$?" color) '"${_uh_c_cyan}[\${_uh_sh}]${_uh_c_reset} ${_uh_c_green}\${_uh_user}@\${_uh_host}${_uh_c_reset}:${_uh_c_blue}\${_usrhome_prompt_dir}${_uh_c_reset}${_uh_pchar} "
+            # shellcheck disable=SC2016 # Yash expands this when displaying the prompt.
+            _uh_meta='$(_uh_prompt_status ${?} color) ${_uh_elapsed-} L${SHLVL:-?} $(date +%H:%M:%S) '
+            YASH_PS1="${_uh_meta}${_uh_c_cyan}[\${_uh_sh}]${_uh_c_reset} ${_uh_c_green}\${_uh_user}@\${_uh_host}${_uh_c_reset}:${_uh_c_blue}\${_usrhome_prompt_dir}${_uh_c_reset}${_uh_pchar} "
             export YASH_PS1
+            #unset _uh_meta
             ;;
         3)
             # Model 3: Colored two-line prompt with working directory on top line
-            _uh_init_colors
-            _uh_nl='
-'
-            YASH_PS1='$(_uh_prompt_status "$?" color) '"${_uh_c_cyan}[\${_uh_sh}]${_uh_c_reset} ${_uh_c_green}\${_uh_user}@\${_uh_host}${_uh_c_reset} ${_uh_c_yellow}\${_usrhome_prompt_dir}${_uh_c_reset}${_uh_nl}${_uh_pchar} "
+            # shellcheck disable=SC2016 # Yash expands this when displaying the prompt.
+            _uh_meta='$(_uh_prompt_status ${?} color) ${_uh_elapsed-} L${SHLVL:-?} $(date +%H:%M:%S) '
+            YASH_PS1="${_uh_meta}${_uh_c_cyan}[\${_uh_sh}]${_uh_c_reset} ${_uh_c_green}\${_uh_user}@\${_uh_host}${_uh_c_reset} ${_uh_c_yellow}\${_usrhome_prompt_dir}${_uh_c_reset}${_uh_nl}${_uh_pchar} "
             export YASH_PS1
-            unset _uh_nl
+            #unset _uh_meta
             ;;
         *)
             printf 'usrhome: invalid USRHOME_PROMPT_MODEL "%s" (expected 0, 1, 2, or 3)\n' "$USRHOME_PROMPT_MODEL" >&2
@@ -252,6 +255,39 @@ set_title() {
 set_title "${USRHOME_TITLE-}"
 
 # ----------------------------------------------------------------------------
+# Timer
+# -----
+
+_uh_started=
+_uh_elapsed='et:?'
+
+_uh_timer_start() {
+    if _uh_started=$(date +%s 2>/dev/null); then
+        case $_uh_started in
+            ''|*[!0-9]*) _uh_started= ;;
+        esac
+    else
+        _uh_started=
+    fi
+}
+
+_uh_timer_stop() {
+    _uh_elapsed='et:?'
+    if _uh_ended=$(date +%s 2>/dev/null); then
+        case ${_uh_started-}:$_uh_ended in
+            *[!0-9:]*|:*|*:) ;;
+            *)
+                if [ "$_uh_ended" -ge "$_uh_started" ]; then
+                    _uh_elapsed="et:$((_uh_ended - _uh_started))s"
+                fi
+                ;;
+        esac
+    fi
+    _uh_started=
+    unset _uh_ended
+}
+
+# ----------------------------------------------------------------------------
 # Install the prompt hook
 # -----------------------
 
@@ -281,11 +317,14 @@ case "$(set +o)" in
         #
         # : "${PROMPT_COMMAND=}"
         #
-        if [ "${PROMPT_COMMAND+set}" != set ]; then
-            PROMPT_COMMAND=
+        if [ "${POST_PROMPT_COMMAND+set}" != set ]; then
+            POST_PROMPT_COMMAND=
         fi
-        #shellcheck disable=SC3030 # Code uses arrays, but yash extension supports it.
-        PROMPT_COMMAND=("$PROMPT_COMMAND" 'usrhome__yash_title_emit')
+        #
+        # shellcheck disable=SC3030 # Yash supports arrays in normal mode.
+        POST_PROMPT_COMMAND=("$POST_PROMPT_COMMAND" '_uh_timer_start')
+        # shellcheck disable=SC3030 # Yash supports arrays in normal mode.
+        PROMPT_COMMAND=('_uh_timer_stop' "$PROMPT_COMMAND" 'usrhome__yash_title_emit')
         ;;
 esac
 

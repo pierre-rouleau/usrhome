@@ -4,7 +4,7 @@
 # Purpose   : USRHOME interactive startup file for Yash (~/.shrc)
 # Created   : Wednesday, December  2 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-04 09:58:36 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 13:58:39 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -35,6 +35,25 @@ if [ -n "${USRHOME__YASHRC_SOURCED:-}" ]; then
     return 0
 fi
 USRHOME__YASHRC_SOURCED=1
+
+
+# ----------------------------------------------------------------------------
+# 1.1 - Update SHLVL
+# ------------------
+
+case ${SHLVL-} in
+    ''|*[!0-9]*|0[0-9]*)
+        SHLVL=1
+        ;;
+    *)
+        if [ "$SHLVL" -lt 10000 ] 2>/dev/null; then
+            SHLVL=$((SHLVL + 1))
+        else
+            SHLVL=1
+        fi
+        ;;
+esac
+export SHLVL
 
 # ----------------------------------------------------------------------------
 # 2 - Set USRHOME_DIR and USRHOME_DIR_USRCFG
