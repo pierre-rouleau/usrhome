@@ -1,6 +1,6 @@
-==================================================================================
-USRHOME -- Clonable/Portable Multi-Shell Configuration & Tool-Box for Bash/Ksh/Zsh
-==================================================================================
+=======================================================================
+USRHOME -- Clonable/Portable Multi-POSIX Shell Configuration & Tool-Box
+=======================================================================
 
 .. image:: https://img.shields.io/:License-gpl3-blue.svg
    :alt: License
@@ -43,12 +43,12 @@ USRHOME -- Clonable/Portable Multi-Shell Configuration & Tool-Box for Bash/Ksh/Z
 Introduction
 ============
 
-USRHOME provides shell configuration and command-line tools for Bash, Ksh
-[#ksh_note] and Zsh (the `Z Shell`_).
-It helps you create a consistent development environment across macOS
-and Linux systems.  It will soon also support BSD systems.
+USRHOME helps create a consistent development environment across
+Linux and macOS systems.  Support for BSD is under development.
 
-
+- **Supports POSIX Compliant Shells:** Bash, Zsh (the `Z Shell`_), Korn
+  shells (ksh93, ksh88, mksh, pdksh, oksh), [#ksh_note] and
+  several minimal POSIX shells: ash, dash, yash.
 - **Switch shells as needed:** Use the login shell imposed by your OS.
   Then start Bash from Zsh or Zsh from Bash without changing your login
   shell. Exit the nested shell to return to the previous one.
