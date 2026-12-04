@@ -931,7 +931,7 @@ USRHOME code:
   will forward the text to stdout only when USRHOME allows it.
 - In places where some output is generated to stderr by other commands, the
   code should pipe the output to the ``usrhome_stderr_filter`` function which
-  will forward the text to stdout only when USRHOME allows it.
+  will forward the text to stderr only when USRHOME allows it.
 
 Note that in a script the help and prompt code will therefore use ``printf``
 but any status printing should be done with the ``usrhome_print`` and
