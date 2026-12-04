@@ -4,7 +4,7 @@
 # Purpose   : Set USRHOME command aliases common to bash and zsh shells.
 # Created   : Friday, April 12 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-04 12:29:30 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 13:42:26 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -616,9 +616,11 @@ usrhome_cd()
             cd -- "$2/$3" || return 1
         else
             usrhome_printf_error '%s: %s is not a directory!\n' "$0"  "$2/$3"
+            return 1
         fi
     else
         usrhome_printf_error '%s: %s is not defined!\n' "$0" "$1"
+        return 1
     fi
 }
 
