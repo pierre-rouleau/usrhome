@@ -6,7 +6,7 @@ POSIX Shell Types
 :Project:
 :Created:  Sunday, November 29 2026.
 :Author:  Pierre Rouleau <prouleau001@gmail.com>
-:Modified: 2026-12-04 17:04:46 EST, updated by Pierre Rouleau.
+:Modified: 2026-12-04 17:56:24 EST, updated by Pierre Rouleau.
 :Copyright: © 2026, Pierre Rouleau
 
 
@@ -25,9 +25,15 @@ Interactive vs. Non-Interactive
 
 **Interactive:**
 
+An interactive shell normally displays a prompt and reads commands from the user.
+
 Standard input (*stdin*) and standard error (*stderr*) are connected to a terminal
 (*tty*). The shell displays a prompt, reads commands typed by the person user, enables
 job control (like ``Ctrl+C`` or **fg**), and avoids exiting on minor errors.
+
+Yash automatically selects interactive mode when it reads standard input and both
+*stdin* and *stderr* are terminals.  ``-i`` forces interactive mode; ``+i``
+disables it.
 
 **Non-Interactive:**
 
@@ -41,15 +47,21 @@ Login vs. Non-Login
 
 **Login:**
 
-The first shell spawned when the user **authenticate into a system**. Its purpose is to
-set up the session-wide environment (like ``PATH``, ``LANG``, and environment
-variables) that child processes will inherit.
+A shell started in login mode, either by a login program or explicitly, such as
+with ``yash -l``.  The shell does not itself authenticate the user.  The startup
+files it reads depend on the shell and its options.
+
+On several system it's first shell spawned when the user **authenticate into a
+system**. Its purpose is to set up the session-wide environment (like
+``PATH``, ``LANG``, and environment variables) that child processes will
+inherit.
 
 **Non-Login:**
 
-Any subsequent shell spawned **inside an already-authenticated session**.
-Because environment variables are already inherited from the parent session,
-it focuses only on shell-specific settings (like aliases, functions, and prompt styling).
+A shell that was not started in login mode.  It inherits environment variables
+from its parent process and may load shell-specific settings.
+
+
 
 .. ---------------------------------------------------------------------------
 
@@ -131,19 +143,9 @@ use specific file chains based on these combinations:
   **pdksh**     2) ``~/.profile``                                    ``~/.kshrc``
                 3) ``$ENV`` or fallback *(if interactive)*
 
-. **yash**      1) Profile: ``XDG_CONFIG_HOME/yash/profile`` or      1) ``XDG_CONFIG_HOME/yash/rc`` or         - **Non-login**: Reads no startup file.     - **Privileged/Setuid Execution**:
-                   ``~/.config/yash/profile``.                           or ``~/.config/yash/rc``,             - **login**: (as in ``yash -l script.sh``):   (real UID/GID differs from effective UID/GID):
-                   Falls back to ``~/.yash_profile``.                    Falls back to ``~/.yashrc``, or         Reads **only** the profile file             Yash skips all startup files regardless of mode.
-                   Skipped if ``--noprofile is specified,                ``initialization/default`` from         `XDG_CONFIG_HOME/yash/profile`` or        - **Logout** Reads no file on logout. To emulate
-                   overridden if ``--profile=FILE`` is specified.        ``$YASH_LOADPATH``.                     ``~/.config/yash/profile``.                 that use ``trap '...' EXIT`` inside the startup script.
-                2) RC file: ``XDG_CONFIG_HOME/yash/rc`` or
-                   ``~/.config/yash/rc``.
-                   Falls back to ``~/.yashrc``.
-                   If neither exists, it loads
-                   ``initialization/default``
-                   from ``$YASH_LOADPATH``.
-                   Skipped if ``--norcfile is specified,
-                   overridden if ``--rcfile=FILE`` is specified.
+. **yash**      1) Profile, unless POSIXly-correct.                  1) RC file; see details below.            - **Login**: profile unless                 See Yash startup details below.
+                2) RC file if interactive; see details below.                                                    POSIXly-correct.
+                                                                                                               - **Non-login**: no startup file.
 
                 3) ``$ENV`` or ``~/.yashrc`` *(if interactive)*
 
@@ -163,6 +165,50 @@ On macOS, /bin/sh is a thin wrapper to the old Bash 3.2, with arg[0]
 set to sh to act as a strict POSIX shell. By default it is a non-login shell
 and does not source any startup file.
 However, the ``/bin/sh -l`` starts a login shell that sources ``/etc/profile`` and ``~/.profile``
+
+Yash startup details
+--------------------
+
+These rules describe the current upstream C implementation of Yash.  Startup
+behaviour can differ in other versions.
+
+If the real and effective user IDs differ, or the real and effective group IDs
+differ, Yash skips the startup files below.  Otherwise, unless an option disables
+the step:
+
+- Outside POSIXly-correct mode, a login shell tries to read one profile.
+- An interactive shell then tries to read one RC file, whether it is a login
+  shell or not.
+
+Outside POSIXly-correct mode, without an explicit profile or RC file option,
+Yash tries these paths in order:
+
+- Profile: ``$XDG_CONFIG_HOME/yash/profile``, ``$HOME/.config/yash/profile``,
+  then ``$HOME/.yash_profile``.
+- RC file: ``$XDG_CONFIG_HOME/yash/rc``, ``$HOME/.config/yash/rc``, then
+  ``$HOME/.yashrc``.  If none can be opened, Yash searches ``$YASH_LOADPATH``
+  for ``initialization/default``.
+
+Yash skips the ``XDG_CONFIG_HOME`` candidate if that variable is unset or
+empty.  It also tries the ``$HOME/.config`` candidate when
+``XDG_CONFIG_HOME`` is set.  Yash uses the first file it can open.
+
+``--profile=FILE`` selects a profile for a login shell.  ``--rcfile=FILE``
+selects an RC file for an interactive shell.  An explicit file does not fall
+back to the default paths if it cannot be opened.  ``--noprofile`` skips the
+profile; ``--norcfile`` skips interactive initialization.
+
+If Yash starts in POSIXly-correct mode, it skips its login profile.  For an
+interactive shell with ``ENV`` set, it expands ``ENV`` and reads the resulting
+path instead of the normal RC file, unless ``--norcfile`` is specified.  In
+this mode it ignores ``--rcfile``.  Invoking Yash as ``sh`` or starting it with
+``-o posixly-correct`` enables this mode.
+
+Yash does not automatically read ``/etc/profile``, ``/etc/yashrc``, or
+``~/.profile``.  It has no dedicated logout file; an ``EXIT`` trap can perform
+exit actions.
+
+See the `Yash invocation documentation <https://magicant.github.io/yash/doc/invoke.html>`_.
 
 .. ---------------------------------------------------------------------------
 
