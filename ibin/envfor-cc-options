@@ -4,7 +4,7 @@
 # Purpose   : Force use of extra command line options for cc.
 # Created   : Wednesday, June 12 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-17 11:31:23 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 11:57:42 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -44,7 +44,7 @@
 
 print_usage()
 {
-    usrhome_printf "
+    printf "
 envfor-cc-options -- Add extra compiler options to cc invocations.
 
  Usage:  use-cc-options OPTION [OPTION...]
@@ -99,7 +99,7 @@ fi
 USRHOME_CC_OPTIONS="$*"
 export USRHOME_CC_OPTIONS
 
-printf -- ".  Using augmented cc with %s
+usrhome_printf ".  Using augmented cc with %s
 " "$*"
 # ----------------------------------------------------------------------------
 # Local Variables:

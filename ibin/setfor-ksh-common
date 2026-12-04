@@ -4,7 +4,7 @@
 # Purpose   : Common Korn Shell functions.
 # Created   : Thursday, November 26 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-26 16:44:57 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 12:20:37 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -110,12 +110,12 @@ function ssh4__remote
     typeset _usr_old_title _usr_ssh_status
 
     if [ "$#" -eq 0 ]; then
-        printf '%s\n' 'ssh4__remote: missing title argument' >&2
+        usrhome_print_error 'ssh4__remote: missing title argument'
         return 2
     fi
 
     if [ -z "${USRHOME_DIR-}" ]; then
-        printf '%s\n' 'ssh4__remote: USRHOME_DIR is not set' >&2
+        usrhome_print_error 'ssh4__remote: USRHOME_DIR is not set'
         return 1
     fi
 

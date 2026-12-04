@@ -4,7 +4,7 @@
 # Purpose   : Set shell to use sdkman.
 # Created   : Wednesday, October  1 2025.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-01 11:23:03 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 12:02:04 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -47,7 +47,7 @@ if [ "$USRHOME_POSIX_EXTENSION_LEVEL" -ge 10 ]; then
         . "$HOME/.sdkman/bin/sdkman-init.sh"
         # Use xargs to print all 3 lines of sdk version in 1 line, removing leading whitespaces.
         # the xargs use either echo (to print each line separately) or printf (to print on the same line)
-        printf -- "\
+        usrhome_printf "\
 > Using:%s
 > With%s (sdkman:= the sdk command)\n" "$(java --version | xargs -I % echo '   %')" "$(sdk version | xargs -I % printf ' %')"
     else

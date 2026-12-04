@@ -4,7 +4,7 @@
 # Purpose   : Change current directory to USRHOME's usrcfg root.
 # Created   : Friday, March 29 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-17 11:31:03 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 10:57:02 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -36,7 +36,7 @@ if [ -n "$USRHOME_DIR" ]; then
     cd -- "${USRHOME_DIR:-${HOME:-/invalid-please-set_USRHOME_DIR}}/../usrcfg/$1" || return 1
     set_title USRHOME:usrcfg
 else
-    printf "ERROR: USRHOME_DIR is not set!!\n" >&2
+    printf "*** ERROR: USRHOME_DIR is not set!!\n" >&2
     return 1
 fi
 

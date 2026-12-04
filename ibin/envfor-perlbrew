@@ -4,7 +4,7 @@
 # Purpose   : Activate the use of perlbrew.
 # Created   : Thursday, October 10 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-17 11:32:51 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 11:56:07 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -48,7 +48,7 @@ fi
 . "${HOME}/perl5/perlbrew/etc/bashrc"
 
 
-printf -- ". Using %s\n" "$(perlbrew version)"
+usrhome_printf ". Using %s\n" "$(perlbrew version)"
 
 # ----------------------------------------------------------------------------
 # Local Variables:

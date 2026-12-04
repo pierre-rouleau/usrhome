@@ -4,7 +4,7 @@
 # Purpose   : Activate GCC 14 tool-chain in the current macOS shell.
 # Created   : Sunday, May 26 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-17 11:31:42 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 11:52:50 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -104,17 +104,17 @@ if [ -z "$USRHOME_USING_GCC14_ON_MACOS" ]; then
 
 
     if [ "${verbose}" = "true" ]; then
-        printf -- "-------------------------------------------------------------------\n"
-        printf -- "Using GNU GCC-14 as the compiler chain in this shell.\n"
-        gcc --version
-        gcc -dumpmachine
-        printf -- "\n- PATH is now:\n"
-        showpath -n
-        printf -- "\n- And MANPATH is:\n"
-        showpath -n MAN
-        printf -- "-------------------------------------------------------------------\n"
+        usrhome_printf "-------------------------------------------------------------------\n"
+        usrhome_printf "Using GNU GCC-14 as the compiler chain in this shell.\n"
+        gcc --version        | usrhome_stdout_filter
+        gcc -dumpmachine     | usrhome_stdout_filter
+        usrhome_printf "\n- PATH is now:\n"
+        showpath -n          | usrhome_stdout_filter
+        usrhome_printf "\n- And MANPATH is:\n"
+        showpath -n MAN      | usrhome_stdout_filter
+        usrhome_printf "-------------------------------------------------------------------\n"
     else
-        printf -- "- Using GNU GCC-14 as the compiler chain in this shell.\n"
+        usrhome_printf "- Using GNU GCC-14 as the compiler chain in this shell.\n"
     fi
 else
     usrhome_printf_warning 'use-gcc14: GCC-14 is already set up for this shell!

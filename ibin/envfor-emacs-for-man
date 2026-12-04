@@ -4,7 +4,7 @@
 # Purpose   : Set environment to use Emacs as the man reader.
 # Created   : Wednesday, April 17 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-20 16:31:48 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 11:10:06 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -53,7 +53,7 @@ print_man_usage()
 {
     # arg 1: string: "use-emacs-for-man" | "man"
 
-    usrhome_printf "\
+    printf "\
 use-emacs-for-man -- Setup man to use Emacs to render man pages.
                      First invoke it to activate Emacs,
                      then man uses Emacs in this shell.
@@ -77,7 +77,7 @@ use-emacs-for-man -- Setup man to use Emacs to render man pages.
     override the option passed to use-emacs-for-man.\n" "$1"
 
     if [ "$1" = "man" ]; then
-        usrhome_printf "\
+        printf "\
 
   ATTENTION!!
 
@@ -95,7 +95,7 @@ use-emacs-for-man -- Setup man to use Emacs to render man pages.
      man -man -a -w cc
 "
     fi
-    usrhome_printf "\n"
+    printf "\n"
 }
 
 # ----------------------------------------------------------------------------

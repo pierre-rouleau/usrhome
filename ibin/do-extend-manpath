@@ -4,7 +4,7 @@
 # Purpose   : Set/extend MANPATH from manpath output; safe to re-source.
 # Created   : Sunday, May 26 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-03 12:05:13 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 11:46:12 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 
 # Module Description
@@ -259,7 +259,7 @@ fi
 # --- 5. Report and export if anything changed.
 if [ "$_dxm_manpath" != "$MANPATH" ]; then
     if [ "$MANPATH_SHOW_IF_MODIFIED" = "true" ] || [ "$1" = "verbose" ]; then
-        printf ". MANPATH was modified: use 'showpath MAN' to display its value.\n"
+        usrhome_printf ". MANPATH was modified: use 'showpath MAN' to display its value.\n"
     fi
     export MANPATH
 fi

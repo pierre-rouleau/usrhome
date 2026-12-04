@@ -4,7 +4,7 @@
 # Purpose   : Setup the shell to use mk-diffo: compare evolution of object code of a file.
 # Created   : Friday, June 14 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-17 11:32:47 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 12:00:58 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -220,7 +220,7 @@ export USRHOME_DIFFO_FNAME
 export USRHOME_DIFFO_OBJ_DIR
 export USRHOME_DIFFO_OBJEXT
 
-printf -- "\
+usrhome_printf "\
 -- Shell setup for mk-diffo with: -------------------------------------------
 - USRHOME_DIFFO_ROOT_DIR : %s
 - USRHOME_DIFFO_PROJECT  : %s

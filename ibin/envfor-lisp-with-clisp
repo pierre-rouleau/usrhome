@@ -4,7 +4,7 @@
 # Purpose   : Set environment to be able to run GNU clisp via the 'lisp' command.
 # Created   : Tuesday, May 18 2021.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-17 22:56:16 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 11:55:22 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -54,7 +54,7 @@ fi
 if command -v clisp >/dev/null 2>&1; then
     USRHOME_PGMFOR_LISP="$(command -v clisp)"
     export USRHOME_PGMFOR_LISP
-    printf -- ". Using Common Lisp - %s - from %s\n" "$(clisp --version | head -1 2>/dev/null)" "$USRHOME_PGMFOR_LISP"
+    usrhome_printf ". Using Common Lisp - %s - from %s\n" "$(clisp --version | head -1 2>/dev/null)" "$USRHOME_PGMFOR_LISP"
 else
     usrhome_print_error 'use-lisp-with-clisp: GNU CLisp is not in PATH!'
 fi

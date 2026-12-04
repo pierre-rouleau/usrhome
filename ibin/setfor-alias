@@ -4,7 +4,7 @@
 # Purpose   : Set USRHOME command aliases common to bash and zsh shells.
 # Created   : Friday, April 12 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-03 17:05:05 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 12:29:30 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -110,7 +110,7 @@ info_shell_special_var()
     _sa_last_arg_val_extracted=
     _sa_last_arg_by_pos=
     for _sa_word in "$@"; do
-        printf -- '--- At position %s, arg is: %s\n' "${_sa_pos}" "$_sa_word"
+        usrhome_printf '--- At position %s, arg is: %s\n' "${_sa_pos}" "$_sa_word"
         _sa_all_words="${_sa_all_words}${_sa_sep}\"${_sa_word}\""
         _sa_positionals="${_sa_positionals}${_sa_sep}\$${_sa_pos}='${_sa_word}'"
         _sa_sep=", "
@@ -124,12 +124,12 @@ info_shell_special_var()
 
     case "$USRHOME_SHELL" in
         bash | zsh)
-            # Note: printf arguments MUST math number of formatting meta-characters
+            # Note: printf arguments MUST match number of formatting meta-characters
             #       otherwise multiple printf executions is done to consume all arguments!
             # This precludes pass in $@ to printf, so it was processed into the _sa_all_words variable.
             # $_ is a Bash/Zsh extension, not a POSIX special parameter.
             # shellcheck disable=SC3028
-            printf -- "\
+            usrhome_printf "\
 The following shows the shell special shell parameters
 along with their values (except for positional parameters)
 shown within single quotes.
@@ -165,12 +165,12 @@ shown within single quotes.
             ;;
 
         *)
-            printf "The %s shell is not supported yet.\n" "$USRHOME_SHELL"
+            usrhome_printf "The %s shell is not supported yet.\n" "$USRHOME_SHELL"
             ;;
     esac
-    printf -- 'Last argument extracted by loop    : %s\n' "$_sa_last_arg_val_extracted"
-    printf -- 'Last argument extracted by position: %s\n' "$_sa_last_arg_by_pos"
-    printf -- '-----------------------------------\n'
+    usrhome_printf 'Last argument extracted by loop    : %s\n' "$_sa_last_arg_val_extracted"
+    usrhome_printf 'Last argument extracted by position: %s\n' "$_sa_last_arg_by_pos"
+    usrhome_printf '-----------------------------------\n'
     # cleanup
     unset _sa_positionals _sa_sep _sa_pos _sa_all_words _sa_last_arg_numb _sa_last_arg_val_extracted _sa_last_arg_by_pos _sa_word
 }
@@ -292,7 +292,7 @@ if [ -z "$USRHOME_USE_PIKE" ] || [ "$USRHOME_USE_PIKE" = "0" ]; then
     {
         __set__ls_options
         if [ "$#" -eq 0 ]; then
-            ( ls -d ${_sa_usrhome_ls_color_flag} -- */ ) 2> /dev/null
+            ( ls -d "${_sa_usrhome_ls_color_flag}" -- */ ) 2> /dev/null
         elif [ $# -gt 1 ]; then
             usrhome_printf_error 'lsd does not support glob, and more than 1 argument.
 \t You provided %s arguments.
@@ -314,7 +314,7 @@ if [ -z "$USRHOME_USE_PIKE" ] || [ "$USRHOME_USE_PIKE" = "0" ]; then
         __set__ls_options
         if [ "$#" -eq 0 ]; then
             # No argument
-            ( ls -d ${_sa_usrhome_ls_color_flag} -- */ .[!.]*/ ) 2> /dev/null
+            ( ls -d "${_sa_usrhome_ls_color_flag}" -- */ .[!.]*/ ) 2> /dev/null
         elif [ $# -gt 1 ]; then
             # 2 arguments or more: not allowed.
             usrhome_printf_error 'lsda does not support glob, and more than 1 argument.
@@ -337,15 +337,15 @@ if [ -z "$USRHOME_USE_PIKE" ] || [ "$USRHOME_USE_PIKE" = "0" ]; then
             if [ "$_sa_has_reg" = "1" ]; then
                 if [ "$_sa_has_hid" = "1" ]; then
                     # echo "has hidden and regular"
-                    ( ls -d ${_sa_usrhome_ls_color_flag} -- ".$1" "$1" ) 2> /dev/null
+                    ( ls -d "${_sa_usrhome_ls_color_flag}" -- ".$1" "$1" ) 2> /dev/null
                 else
                     # echo "has regular only"
-                    ( ls -d ${_sa_usrhome_ls_color_flag} -- "$1" ) 2> /dev/null
+                    ( ls -d "${_sa_usrhome_ls_color_flag}" -- "$1" ) 2> /dev/null
                 fi
             else
                 if [ "$_sa_has_hid" = "1" ]; then
                     # has hidden only
-                    ( ls -d ${_sa_usrhome_ls_color_flag} -- ".$1" ) 2> /dev/null
+                    ( ls -d "${_sa_usrhome_ls_color_flag}" -- ".$1" ) 2> /dev/null
                 else
                     # has nothing
                     return 1
@@ -419,9 +419,9 @@ lsl()
 if [ "${os_name}" = "Darwin" ]; then
     info__rosetta2()
     {
-        printf "Rosetta 2 is %sinstalled.\n" "$(/usr/bin/pgrep -q oahd && echo "" || echo "not ")"
-        printf " More info is available at:\n"
-        printf "  https://eclecticlight.co/2021/01/22/running-intel-code-on-your-m1-mac-rosetta-2-and-oah/\n"
+        usrhome_printf "Rosetta 2 is %sinstalled.\n" "$(/usr/bin/pgrep -q oahd && echo "" || echo "not ")"
+        usrhome_printf " More info is available at:\n"
+        usrhome_printf "  https://eclecticlight.co/2021/01/22/running-intel-code-on-your-m1-mac-rosetta-2-and-oah/\n"
     }
     alias info-rosetta2=info__rosetta2
 fi
@@ -711,12 +711,12 @@ case $USRHOME_SHELL in
         info__prompt()
         {
             if [ "$1" = "-q" ]; then
-                printf "Bash prompt model variables:
+                usrhome_printf "Bash prompt model variables:
 - USRHOME_PROMPT_MODEL         : %s
 - USRHOME_PROMPT_MODEL_OVERRIDE: %s
 " "$USRHOME_PROMPT_MODEL" "$USRHOME_PROMPT_MODEL_OVERRIDE"
             else
-                printf "Bash prompt control variables:
+                usrhome_printf "Bash prompt control variables:
 $(tput bold)- PS0:$(tput sgr0) %s
 $(tput bold)- PS1:$(tput sgr0) %s
 $(tput bold)- PS2:$(tput sgr0) %s
@@ -744,13 +744,13 @@ SEE ALSO:
         info__prompt()
         {
             if [ "$1" = "-q" ]; then
-                printf "Z shell prompt model variables:
+                usrhome_printf "Z shell prompt model variables:
 - USRHOME_PROMPT_MODEL         : %s
 - USRHOME_PROMPT_MODEL_OVERRIDE: %s
 " "$USRHOME_PROMPT_MODEL" "$USRHOME_PROMPT_MODEL_OVERRIDE"
             else
                 # shellcheck disable=SC2154
-                printf "Z shell prompt control variables:
+                usrhome_printf "Z shell prompt control variables:
 - PROMPT0: %s
 - PROMPT1: %s
 - PROMPT2: %s
@@ -794,12 +794,12 @@ NOTE:
         info__prompt()
         {
             if [ "${1-}" = "-q" ]; then
-                printf 'Ksh prompt model variables:
+                usrhome_printf 'Ksh prompt model variables:
 - USRHOME_PROMPT_MODEL         : %s
 - USRHOME_PROMPT_MODEL_OVERRIDE: %s
 ' "${USRHOME_PROMPT_MODEL-}" "${USRHOME_PROMPT_MODEL_OVERRIDE-}"
             else
-                printf 'Ksh prompt control variables:
+                usrhome_printf 'Ksh prompt control variables:
 - PS1: %s
 - PS2: %s
 - PS3: %s
@@ -820,12 +820,12 @@ NOTE:
         info__prompt()
         {
             if [ "${1-}" = "-q" ]; then
-                printf 'Yash prompt model variables:
+                usrhome_printf 'Yash prompt model variables:
 - USRHOME_PROMPT_MODEL         : %s
 - USRHOME_PROMPT_MODEL_OVERRIDE: %s
 ' "${USRHOME_PROMPT_MODEL-}" "${USRHOME_PROMPT_MODEL_OVERRIDE-}"
             else
-                printf 'Yash prompt control variables:
+                usrhome_printf 'Yash prompt control variables:
 - YASH_PS1                    : %s
 - YASH_PS1R                   : %s
 - YASH_PS1S                   : %s
@@ -861,7 +861,7 @@ info_desktop()
     case $(uname) in
         'Darwin' )
             USRHOME_DESKTOP="macOS"
-            printf "macOS\n"
+            usrhome_printf "macOS\n"
             ;;
 
         *)
@@ -870,24 +870,24 @@ info_desktop()
                 case "$XDG_CURRENT_DESKTOP" in
                     "XFCE" | "xfce")
                         USRHOME_DESKTOP="xfce"
-                        printf "XFCE\n"
+                        usrhome_printf "XFCE\n"
                         ;;
                     "GNOME" | "gnome")
                         USRHOME_DESKTOP="gnome"
-                        printf "gnome\n"
+                        usrhome_printf "gnome\n"
                         ;;
                     "KDE" |"kde")
                         USRHOME_DESKTOP="kde"
-                        printf "kde\n"
+                        usrhome_printf "kde\n"
                 esac
             elif test -n "$DESKTOP_SESSION"; then
                 USRHOME_DESKTOP="gnome"
-                printf "%s\n" "$DESKTOP_SESSION"
+                usrhome_printf "%s\n" "$DESKTOP_SESSION"
             fi
             ;;
     esac
     if test -z "$USRHOME_DESKTOP"; then
-        printf "Desktop unknown - please update info-desktop()
+        usrhome_printf_error "Desktop unknown - please update info-desktop()
 inside: %s/ibin/setfor-alias
 " "$USRHOME_DIR"
     fi
@@ -958,7 +958,7 @@ __git__cln()
         if git clone "$1" "$2"; then
             cd -- "$2" || return 1
             git checkout "$2"
-            printf -- "*** Success!\n"
+            usrhome_printf "*** Success!\n"
         else
             usrhome_printf_error "git clone failed!\n"
             return 1

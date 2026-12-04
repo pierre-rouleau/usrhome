@@ -4,7 +4,7 @@
 # Purpose   : Set SBCL for the Common Lisp command: 'lisp'.
 # Created   : Friday, April 16 2021.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-17 13:42:55 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 11:55:48 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -60,9 +60,9 @@ fi
 if usrhome_sbcl_path=$(command -v sbcl); then
     USRHOME_PGMFOR_LISP=$usrhome_sbcl_path
     export USRHOME_PGMFOR_LISP
-    printf ". Using Common Lisp - %s - from %s\n" "$(sbcl --version 2>/dev/null)" "$USRHOME_PGMFOR_LISP"
+    usrhome_printf ". Using Common Lisp - %s - from %s\n" "$(sbcl --version 2>/dev/null)" "$USRHOME_PGMFOR_LISP"
     if command -v rlwrap > /dev/null 2>&1; then
-        printf -- "   With %s to enhance REPL line editing and history.\n" "$(rlwrap -v)"
+        usrhome_printf "   With %s to enhance REPL line editing and history.\n" "$(rlwrap -v)"
     else
         usrhome_printf_warning 'rlwrap is not available.  Install it to enhance SBCL REPL.\n'
     fi

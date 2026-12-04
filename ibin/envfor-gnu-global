@@ -4,7 +4,7 @@
 # Purpose   : Add GNU Global support to the shell's environment.
 # Created   : Friday, November  6 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-17 14:32:15 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 11:54:32 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -149,7 +149,7 @@ fi
 
 if [ "${USRHOME_SHOW_PATH_ACTIVATION:-0}" = "1" ]; then
     _gg_ver="$("${USRHOME_DIR_GNU_GLOBAL}/bin/global" --version | head -n 1)"
-    printf -- ". With %s activated from %s\n" "${_gg_ver}" "${USRHOME_DIR_GNU_GLOBAL}"
+    usrhome_printf ". With %s activated from %s\n" "${_gg_ver}" "${USRHOME_DIR_GNU_GLOBAL}"
 fi
 
 # --
