@@ -4,7 +4,7 @@
 # Purpose   : Set PROMPT mechanism for the yash shell.
 # Created   : Wednesday, December  2 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-04 14:52:41 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 16:23:51 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -319,7 +319,7 @@ _uh_timer_stop() {
 # -----------------------
 
 case "$(set +o)" in
-    *"set -o posixly-correct"*)
+     *"set -o posixly-correct"*|*"set -o posixlycorrect"*)
         # yash runs in POSIX mode: PROMPT_COMMAND is not available.
         #shellcheck disable=SC2016 # matching the expression non-expanded
         case ${PS1-} in
@@ -367,7 +367,7 @@ fi
 usrhome_yash_prompt_ready() {
     [ "${USRHOME_YASH_PROMPT_READY-}" = 1 ] || return 1
     case "$(set +o)" in
-        *"set -o posixly-correct"*) return 1 ;;
+        *"set -o posixly-correct"*|*"set -o posixlycorrect"*) return 1 ;;
     esac
     return 0
 }
