@@ -4,17 +4,22 @@
 # Purpose   : Setup usrhome personnal/private persistent files.
 # Created   : Thursday, March 28 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2025-08-22 14:05:23 EDT, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 17:35:55 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
 #
 # USRHOME initial configuration: creates the initial personnal/private
 # persistent configuration script file inside the usrcfg directory placed in
-# the same directory already holding usrhome.  Then create the user's Z Shell
-# configuration file symlinks pointing to the ones provided by USRHOME.  If
-# there was any pre-existing regular files, they are renamed to regular
-# (non-hidden) backup files.
+# the same directory already holding usrhome.
+#
+# Then rename any pre-existing regular files are renamed to regular (non-hidden)
+# backup files, and
+# create symbolic links to the corresponding USRHOME dot files.
+#
+# Do this for the supported shells: Bash, Z shell, Yash and the ~/.profile
+# used by the minimal POSIX shells.
+#
 #
 # All executed commands are printed on stdout.
 #
@@ -115,6 +120,7 @@ modify_dot_file()
 {
     # Arg 1: string: base name of config file (without the leading period)
     # Arg 2: string: extension: "zsh", "bash" or "sh"
+    # Arg 3: optional "direct": require the exact absolute symlink target
 
     usrhome_src="$(realpath "$USRHOME_DIR/dot/$1.$2")"
 
@@ -129,7 +135,11 @@ modify_dot_file()
 
     if [ -h "$HOME/.$1" ]; then
         #  A symlink exists
-        old_src="$(realpath "$(readlink "$HOME/.$1")")"
+        if [ "${3-}" = "direct" ]; then
+            old_src="$(readlink "$HOME/.$1")"
+        else
+            old_src="$(realpath "$(readlink "$HOME/.$1")")"
+        fi
         if [ "$old_src" != "$usrhome_src" ]; then
             echo " - Changing $HOME/.$1 symlink target from: ${old_src}:"
             create_dot_file "$1" "$usrhome_src"
@@ -307,11 +317,46 @@ echo " Bash Configuration files backed up,"
 echo " symlinks to usrhome/dot files created."
 echo ""
 echo ""
-echo "****************COMPLETE!************************************"
+
+echo "The next step is to configure Yash startup files."
+echo ""
+echo "  Regular files will be renamed as follows:"
+echo "   - ~/.yash_profile --> ~/backup-yash_profile"
+echo "   - ~/.yashrc       --> ~/backup-yashrc"
+echo ""
+echo "  The resulting symbolic links will be:"
+echo "   - ~/.yash_profile@ --> $USRHOME_DIR/dot/yash_profile.sh"
+echo "   - ~/.yashrc@       --> $USRHOME_DIR/dot/yashrc.sh"
+echo ""
+echo "  Yash can prefer startup files under \$XDG_CONFIG_HOME/yash"
+echo "  or ~/.config/yash over these home-directory files."
+echo ""
+prompt "Do you wish to proceed"
+
+# Check both destinations before changing either one.
+for fn in yash_profile yashrc; do
+    if [ ! -h "$HOME/.$fn" ] && [ -e "$HOME/.$fn" ]; then
+        if [ ! -f "$HOME/.$fn" ]; then
+            exit_on_error "$HOME/.$fn is not a regular file or symlink"
+        fi
+        if [ -e "$HOME/backup-$fn" ] || [ -h "$HOME/backup-$fn" ]; then
+            exit_on_error "refusing to overwrite $HOME/backup-$fn"
+        fi
+    fi
+done
+
+modify_dot_file yash_profile sh direct
+modify_dot_file yashrc       sh direct
+
+echo ""
+echo "Done: Yash startup file symlinks created."
+echo ""
+
+echo "****************COMPLETE!*************************************"
 echo "USRHOME automated setup is now complete."
-echo " You must now integrate the backup of your Bash and/or ZShell"
+echo " You must now integrate the backup of all your affected shells"
 echo " into the usrhome/dot files that are identified by the symlink."
-echo "****************COMPLETE!************************************"
+echo "****************COMPLETE!*************************************"
 echo ""
 echo "DO NOT CLOSE THIS TERMINAL!"
 echo " It uses your old shell setup: use it to perform"
