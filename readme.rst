@@ -47,7 +47,7 @@ USRHOME helps create a consistent development environment across
 Linux and macOS systems.  Support for BSD is under development.
 
 - **Supports POSIX Compliant Shells:** Bash, Zsh (the `Z Shell`_), Korn
-  shells (ksh93, ksh88, mksh, pdksh, oksh), [#ksh_note] and
+  shells (ksh93, ksh88, mksh, pdksh, oksh) [#ksh_note]_ and
   several minimal POSIX shells: ash, dash, yash.
 - **Switch shells as needed:** Use the login shell imposed by your OS.
   Then start Bash from Zsh or Zsh from Bash without changing your login
@@ -926,9 +926,10 @@ USRHOME code:
 - Uses ``usrhome_print`` and ``usrhome_printf`` functions everywhere else; in
   the code that could be executed inside a startup script and would report
   status information, whether positive, warning or error information.
-- In places where some output is generated to stdout by other commands, the
-  code should pipe the output to the ``usrhome_stdout_filter`` function which
-  will forward the text to stdout only when USRHOME allows it.
+- In places where some output is generated to stdout by other commands,
+  and text output for interactive user consumption, the
+  code should pipe the output to the ``usrhome_stdout_filter`` function to
+  forward the text to stdout only when USRHOME allows it.
 - In places where some output is generated to stderr by other commands, the
   code should pipe the output to the ``usrhome_stderr_filter`` function which
   will forward the text to stderr only when USRHOME allows it.
@@ -2776,8 +2777,7 @@ in all POSIX-compliant shells (dash, ksh93, bash, zsh), though historically
 failed in some very old SVR2/SVR3 Bourne shells and looks unusual in shell
 linters (shellcheck prefers same-line).
 
-**NOTE:**  USRHOME current code does not fully comply with this rule and will
-be updated to comply with it.
+**NOTE:**  USRHOME current code does not fully comply with this rule yet.
 
 .. ---------------------------------------------------------------------------
 
