@@ -6,7 +6,7 @@ POSIX Shell Types
 :Project:
 :Created:  Sunday, November 29 2026.
 :Author:  Pierre Rouleau <prouleau001@gmail.com>
-:Modified: 2026-12-04 09:21:11 EST, updated by Pierre Rouleau.
+:Modified: 2026-12-04 17:04:46 EST, updated by Pierre Rouleau.
 :Copyright: © 2026, Pierre Rouleau
 
 
@@ -132,10 +132,10 @@ use specific file chains based on these combinations:
                 3) ``$ENV`` or fallback *(if interactive)*
 
 . **yash**      1) Profile: ``XDG_CONFIG_HOME/yash/profile`` or      1) ``XDG_CONFIG_HOME/yash/rc`` or         - **Non-login**: Reads no startup file.     - **Privileged/Setuid Execution**:
-                   ``~/.config/yash/profile``.                           or ``~/.config/yash/profile``,        - **login**: (as in ``yash -l script.sh``):   (real UID/GID differs from effective UID/GID):
+                   ``~/.config/yash/profile``.                           or ``~/.config/yash/rc``,             - **login**: (as in ``yash -l script.sh``):   (real UID/GID differs from effective UID/GID):
                    Falls back to ``~/.yash_profile``.                    Falls back to ``~/.yashrc``, or         Reads **only** the profile file             Yash skips all startup files regardless of mode.
                    Skipped if ``--noprofile is specified,                ``initialization/default`` from         `XDG_CONFIG_HOME/yash/profile`` or        - **Logout** Reads no file on logout. To emulate
-                   overridden if ``--profile=FILE`` is specified.        ``$YASH_LOADPATH``.                     `~/.config/yash/profile``.                  that use ``trap '...' EXIT`` inside the startup script.
+                   overridden if ``--profile=FILE`` is specified.        ``$YASH_LOADPATH``.                     ``~/.config/yash/profile``.                 that use ``trap '...' EXIT`` inside the startup script.
                 2) RC file: ``XDG_CONFIG_HOME/yash/rc`` or
                    ``~/.config/yash/rc``.
                    Falls back to ``~/.yashrc``.
