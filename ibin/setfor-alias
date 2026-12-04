@@ -4,7 +4,7 @@
 # Purpose   : Set USRHOME command aliases common to bash and zsh shells.
 # Created   : Friday, April 12 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-04 15:58:17 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 16:15:51 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -987,20 +987,63 @@ alias use-emacs-for-man='. $USRHOME_DIR/ibin/envfor-emacs-for-man'
 alias use-diff='. $USRHOME_DIR/ibin/envfor-diff'
 alias append-to-path=append_to_path
 alias prepend-to-path=prepend_to_path
+
+# The wrapper validates command arguments before sourcing the helper.
+# All of this is written to allow the sourced function to be passed an argument
+# even though the code uses . instead of source (the . does not accept an argument
+# and we cannot use source in POSIX-compliant code).
 #
-# Note: `.` does not work because under POSIX; it does not accept an argument!
-#        POSIX does not support source (which does accept an argument).
-#        So: the implementation uses a shell function that injects the
-#            verbose argument using what is available under POSIX:  set --
-#            before sourcing the helper file.
-#            then an alias creates the command with hyphen in its name.
+
+_usrhome_manpath_extend_usage() {
+    printf "\
+manpath-extend: extends MANPATH: add system directories, others if requested.
+
+ • Usage:  manpath-extend -h|--help
+
+      Print this help information.
+
+ • Usage:  manpath-extend
+
+      Extend MANPATH to explicitly include the directories it would have
+      if MANPATH was set to \":\"; the system MAN directories.
+      It also:
+      - prepend any directory identified in MANPATH_EXTRA_BEFORE to MANPATH,
+      - append  any directory identified by MANPATH_EXTRA_AFTER to MANPATH.
+
+      Making all directories explicit inside the MANPATH environment variable
+      helps several programs that use it to extend man capabilities such as
+      Emacs.\n"
+}
+
 usrhome_manpath_extend() {
-    if [ "$#" -eq 0 ]; then
-        set -- verbose
+    case $# in
+        0) ;;
+        1)
+            case $1 in
+                -h|--help)
+                    _usrhome_manpath_extend_usage
+                    return 0
+                    ;;
+                *)
+                    _usrhome_manpath_extend_usage
+                    return 1
+                    ;;
+            esac
+            ;;
+        *)
+            _usrhome_manpath_extend_usage
+            return 1
+            ;;
+    esac
+
+    _usrhome_manpath_extend_verbose=true
+    if . "$USRHOME_DIR/ibin/do-extend-manpath"; then
+        unset _usrhome_manpath_extend_verbose
+        return 0
     else
-        set -- verbose "$@"
+        unset _usrhome_manpath_extend_verbose
+        return 1
     fi
-    . "$USRHOME_DIR/ibin/do-extend-manpath"
 }
 alias manpath-extend=usrhome_manpath_extend
 

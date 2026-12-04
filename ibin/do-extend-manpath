@@ -4,7 +4,7 @@
 # Purpose   : Set/extend MANPATH from manpath output; safe to re-source.
 # Created   : Sunday, May 26 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-04 11:46:12 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 16:15:27 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 
 # Module Description
@@ -43,36 +43,9 @@
 # Code
 # ----
 #
+# NOTE: Argument checks and the print usage logic is located inside
+#       $USRHOME_DIR/ibin/setfor-alias in the _usrhome_manpath_extend_usage
 
-print_usage() {
-    printf "\
-manpath-extend: extends MANPATH: add system directories, others if requested.
-
- • Usage:  manpath-extend -h|--help
-
-      Print this help information.
-
- • Usage:  manpath-extend
-
-      Extend MANPATH to explicitly include the directories it would have
-      if MANPATH was set to \":\"; the system MAN directories.
-      It also:
-      - prepend any directory identified in MANPATH_EXTRA_BEFORE to MANPATH,
-      - append  any directory identified by MANPATH_EXTRA_AFTER to MANPATH.
-
-      Making all directories explicit inside the MANPATH environment variable
-      helps several programs that use it to extend man capabilities such as
-      Emacs.\n"
-}
-
-if [ "$2" = "-h" ] || [ "$2" = "--help" ]; then
-    print_usage
-    return 0
-fi
-if [ -n "$2" ]; then
-    print_usage
-    return 1
-fi
 
 # Code strategy
 
@@ -258,7 +231,8 @@ fi
 
 # --- 5. Report and export if anything changed.
 if [ "$_dxm_manpath" != "$MANPATH" ]; then
-    if [ "$MANPATH_SHOW_IF_MODIFIED" = "true" ] || [ "$1" = "verbose" ]; then
+    if [ "${MANPATH_SHOW_IF_MODIFIED-}" = "true" ] ||
+       [ "${_usrhome_manpath_extend_verbose-}" = "true" ]; then
         usrhome_printf ". MANPATH was modified: use 'showpath MAN' to display its value.\n"
     fi
     export MANPATH

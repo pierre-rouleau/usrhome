@@ -4284,8 +4284,8 @@ Thanks!
 .. _to ibin/envfor-diff:                  ibin/setfor-alias#L955
 .. _append-to-path:                       ibin/setfor-alias#L956
 .. _prepend-to-path:                      ibin/setfor-alias#L957
-.. _manpath-extend:                       ibin/setfor-alias#L973
-.. _to ibin/envfor-mk-diffo:              ibin/setfor-alias#L984
+.. _manpath-extend:                       ibin/setfor-alias#L1048
+.. _to ibin/envfor-mk-diffo:              ibin/setfor-alias#L1059
 .. _append_to_path:                       ibin/setfor-path#L40
 .. _prepend_to_path:                      ibin/setfor-path#L88
 .. _Dired:      https://pierre-rouleau.github.io/pel/pel-table-based-documentation1/mode-dired.pdf
