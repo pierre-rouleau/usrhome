@@ -6,7 +6,7 @@ POSIX Shell Types
 :Project:
 :Created:  Sunday, November 29 2026.
 :Author:  Pierre Rouleau <prouleau001@gmail.com>
-:Modified: 2026-12-03 09:36:43 EST, updated by Pierre Rouleau.
+:Modified: 2026-12-04 09:21:11 EST, updated by Pierre Rouleau.
 :Copyright: © 2026, Pierre Rouleau
 
 
@@ -164,10 +164,11 @@ set to sh to act as a strict POSIX shell. By default it is a non-login shell
 and does not source any startup file.
 However, the ``/bin/sh -l`` starts a login shell that sources ``/etc/profile`` and ``~/.profile``
 
+.. ---------------------------------------------------------------------------
 
 
 Features of Korn Shells
------------------------
+=======================
 
 ===================== ========================================== =============================== ======================================= =======================================
 Feature / Aspect      **oksh** (OpenBSD ``ksh``)                 **pdksh**                       **mksh** (MirBSD ``ksh``)               **ksh93** (AT&T KornShell)
@@ -183,7 +184,7 @@ Feature / Aspect      **oksh** (OpenBSD ``ksh``)                 **pdksh**      
 
 
 Features of the minimal POSIX shells
-------------------------------------
+====================================
 
 ===================== ======================= ============================ ============================== ===========================
 Feature               dash                    ash (BusyBox)                yash                           posh
@@ -198,6 +199,22 @@ Brace Expansion       No                      Optional                     Yes  
 Floating-Point Math   No                      No                           Yes                            No
 ===================== ======================= ============================ ============================== ===========================
 
+Shell Support for PROMPT_COMMAND and alternatives
+=================================================
+
+=============  ==============  ==================  ========================  ===============================================================
+Shell Family   Shell           PROMPT_COMMAND?     Equivalent / Workaround   Notes
+=============  ==============  ==================  ========================  ===============================================================
+GNU            Bash            Yes (String/Array)  ``PROMPT_COMMAND``        Origin of the variable. Runs before ``PS1`` is displayed.
+Z              Zsh             No                  ``precmd`` hook           Define ``precmd()`` or append to ``precmd_functions``.
+Minimal POSIX  yash            Yes (Non-POSIX)     ``PROMPT_COMMAND``        Ignored with ``--posix``. Also offers ``POST_PROMPT_COMMAND``.
+Minimal POSIX  ash (BusyBox)   No                  ``$(cmd)`` in ``PS1``     Evaluates single-quoted command substitutions in ``PS1``.
+Minimal POSIX  dash (Debian)   No                  None                      Strictly POSIX; no ``PS1`` command evaluation or hooks.
+Korn           ksh93           No                  ``$(cmd)`` / ``PS1.get``  Single-quoted ``PS1`` evaluates; supports discipline funcs.
+Korn           ksh88           No                  ``$(cmd)`` in ``PS1``     Evaluates command substitutions in single-quoted ``PS1``.
+Korn           mksh / pdksh    No                  ``$(cmd)`` in ``PS1``     Evaluates single-quoted ``PS1`` (``$( cmd)`` avoids subshell).
+Korn           oksh (OpenBSD)  No                  ``$(cmd)`` in ``PS1``     Portable OpenBSD fork; uses single-quoted ``PS1`` substitution.
+=============  ==============  ==================  ========================  ===============================================================
 
 
 .. ---------------------------------------------------------------------------
