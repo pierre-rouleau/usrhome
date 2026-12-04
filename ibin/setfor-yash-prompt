@@ -4,7 +4,7 @@
 # Purpose   : Set PROMPT mechanism for the yash shell.
 # Created   : Wednesday, December  2 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-04 14:12:09 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 14:31:55 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -30,6 +30,9 @@ case $- in
     *i*) ;;
     *) return 0 ;;
 esac
+
+# Do not reuse readiness inherited from another shell.
+unset USRHOME_YASH_PROMPT_READY
 
 # ----------------------------------------------------------------------------
 # Prompt support for yash:
@@ -150,12 +153,24 @@ _uh_render_prompt() {
     # Refresh the color helpers before building the prompt.
     _uh_init_colors
 
+    if [ "${USRHOME_PROMPT_SHOW_USR_HOST-0}" = 1 ]; then
+        # Yash expands the user and host references when displaying the prompt.
+        # shellcheck disable=SC2016
+        _uh_identity_plain='${_uh_user}@${_uh_host}:'
+        _uh_identity_color="${_uh_c_green}\${_uh_user}@\${_uh_host}${_uh_c_reset}:"
+        _uh_identity_extended="${_uh_c_green}\${_uh_user}@\${_uh_host}${_uh_c_reset} "
+    else
+        _uh_identity_plain=
+        _uh_identity_color=
+        _uh_identity_extended=
+    fi
+
     case "${USRHOME_PROMPT_MODEL:-2}" in
         1)
             # Model 1: Strictly uncolored, Emacs/dumb-terminal safe
             # shellcheck disable=SC2016 # Yash expands this when displaying the prompt.
             _uh_meta='$(_uh_prompt_status ${?} plain) ${_uh_elapsed-} L${SHLVL:-?} $(date +%H:%M:%S) '
-            YASH_PS1="${_uh_meta}[\${_uh_sh}] \${_uh_user}@\${_uh_host}:\${_usrhome_prompt_dir}${_uh_pchar} "
+            YASH_PS1="${_uh_meta}[\${_uh_sh}] ${_uh_identity_plain}\${_usrhome_prompt_dir}${_uh_pchar} "
             export YASH_PS1
             unset _uh_meta
             ;;
@@ -163,7 +178,7 @@ _uh_render_prompt() {
             # Model 2 (Default): Colored single-line prompt
             # shellcheck disable=SC2016 # Yash expands this when displaying the prompt.
             _uh_meta='$(_uh_prompt_status ${?} color) ${_uh_elapsed-} L${SHLVL:-?} $(date +%H:%M:%S) '
-            YASH_PS1="${_uh_meta}${_uh_c_cyan}[\${_uh_sh}]${_uh_c_reset} ${_uh_c_green}\${_uh_user}@\${_uh_host}${_uh_c_reset}:${_uh_c_blue}\${_usrhome_prompt_dir}${_uh_c_reset}${_uh_pchar} "
+            YASH_PS1="${_uh_meta}${_uh_c_cyan}[\${_uh_sh}]${_uh_c_reset} ${_uh_identity_color}${_uh_c_blue}\${_usrhome_prompt_dir}${_uh_c_reset}${_uh_pchar} "
             export YASH_PS1
             unset _uh_meta
             ;;
@@ -173,16 +188,18 @@ _uh_render_prompt() {
 '
             # shellcheck disable=SC2016 # Yash expands this when displaying the prompt.
             _uh_meta='$(_uh_prompt_status ${?} color) ${_uh_elapsed-} L${SHLVL:-?} $(date +%H:%M:%S) '
-            YASH_PS1="${_uh_meta}${_uh_c_cyan}[\${_uh_sh}]${_uh_c_reset} ${_uh_c_green}\${_uh_user}@\${_uh_host}${_uh_c_reset} ${_uh_c_yellow}\${_usrhome_prompt_dir}${_uh_c_reset}${_uh_nl}${_uh_pchar} "
+            YASH_PS1="${_uh_meta}${_uh_c_cyan}[\${_uh_sh}]${_uh_c_reset} ${_uh_identity_extended}${_uh_c_yellow}\${_usrhome_prompt_dir}${_uh_c_reset}${_uh_nl}${_uh_pchar} "
             export YASH_PS1
             unset _uh_meta _uh_nl
             ;;
         *)
             printf 'usrhome: invalid USRHOME_PROMPT_MODEL "%s" (expected 0, 1, 2, or 3)\n' "$USRHOME_PROMPT_MODEL" >&2
+            unset _uh_identity_plain _uh_identity_color _uh_identity_extended
             return 1
             ;;
     esac
 
+    unset _uh_identity_plain _uh_identity_color _uh_identity_extended
     # Also render typed command in bold:
     PS1S='\fo'
     export PS1S
@@ -335,7 +352,20 @@ esac
 
 # ----------------------------------------------------------------------------
 # Initialize prompt on shell startup
-_uh_render_prompt
+if _uh_render_prompt; then
+    USRHOME_YASH_PROMPT_READY=1
+else
+    return 1
+fi
+
+# YASH_PS1 is not the active prompt in POSIXly-correct mode.
+usrhome_yash_prompt_ready() {
+    [ "${USRHOME_YASH_PROMPT_READY-}" = 1 ] || return 1
+    case "$(set +o)" in
+        *"set -o posixly-correct"*) return 1 ;;
+    esac
+    return 0
+}
 
 # ----------------------------------------------------------------------------
 #  Local Variables:
