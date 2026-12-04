@@ -4,7 +4,7 @@
 # Purpose   : USRHOME interactive startup file for Yash (~/.shrc)
 # Created   : Wednesday, December  2 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-04 13:58:39 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 14:51:19 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -36,6 +36,23 @@ if [ -n "${USRHOME__YASHRC_SOURCED:-}" ]; then
 fi
 USRHOME__YASHRC_SOURCED=1
 
+
+# Start here if the login profile did not start the timer in this shell.
+case $- in
+    *i*)
+        if [ "${_uh_yash_start_owner-}" != "$$" ]; then
+            unset _uh_yash_start _uh_yash_start_owner
+            _uh_yash_start_owner=$$
+            if _uh_yash_start=$(date +%s 2>/dev/null); then
+                case $_uh_yash_start in
+                    ''|*[!0-9]*) _uh_yash_start= ;;
+                esac
+            else
+                _uh_yash_start=
+            fi
+        fi
+        ;;
+esac
 
 # ----------------------------------------------------------------------------
 # 1.1 - Update SHLVL

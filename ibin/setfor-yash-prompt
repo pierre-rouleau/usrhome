@@ -4,7 +4,7 @@
 # Purpose   : Set PROMPT mechanism for the yash shell.
 # Created   : Wednesday, December  2 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-04 14:31:55 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 14:52:41 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -281,6 +281,11 @@ set_title "${USRHOME_TITLE-}"
 # -----
 
 _uh_started=
+# Use the startup timestamp only once and only in its original shell.
+if [ "${_uh_yash_start_owner-}" = "$$" ]; then
+    _uh_started=${_uh_yash_start-}
+fi
+unset _uh_yash_start
 _uh_elapsed='et:?'
 
 _uh_timer_start() {

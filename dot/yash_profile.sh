@@ -4,7 +4,7 @@
 # Purpose   : USRHOME ~/.yash_profile: login startup for the yash shell.
 # Created   : Wednesday, December  2 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-04 12:33:12 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 14:50:45 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -33,6 +33,22 @@ if [ -n "${USRHOME__YASH_PROFILE_SOURCED:-}" ]; then
     return 0
 fi
 USRHOME__YASH_PROFILE_SOURCED=1
+
+# Start timing interactive login configuration.
+case $- in
+    *i*)
+        # Discard any timestamp inherited from another shell.
+        unset _uh_yash_start _uh_yash_start_owner
+        _uh_yash_start_owner=$$
+        if _uh_yash_start=$(date +%s 2>/dev/null); then
+            case $_uh_yash_start in
+                ''|*[!0-9]*) _uh_yash_start= ;;
+            esac
+        else
+            _uh_yash_start=
+        fi
+        ;;
+esac
 
 # ----------------------------------------------------------------------------
 # 2 - Set USRHOME_DIR and USRHOME_DIR_USRCFG
