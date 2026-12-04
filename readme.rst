@@ -814,10 +814,22 @@ USRHOME scripts send warning and error information, including related details,
 to standard error (stderr). They send requested results and help to standard
 output (stdout).
 
-When printing is permitted, `usrhome_printf`_ can write to stdout even when
-stdout is redirected to a pipe or file.
+The function printing to stdout (when USRHOME printing is allowed) is:
 
-The stderr functions are:
+- `usrhome_printf`_
+
+The function that reads from the stdin and forwards it to stdout when USRHOME
+printing is allowed and does not forward it otherwise is:
+
+- `usrhome_stdout_filter`_
+
+The function that reads from the stdin and forwards it to stderr when USRHOME
+printing is allowed and does not forward it otherwise is:
+
+- `usrhome_stderr_filter`_
+
+
+The functions printing to stderr (when USRHOME printing is allowed) are:
 
 - `usrhome_printf_stderr`_
 - `usrhome_printf_warning`_
@@ -890,6 +902,40 @@ This is separate from the ``TERM=dumb`` and unattended-session policy. In
 particular, changing a result to direct printf would bypass the current
 helper’s suppression policy so using the USRHOME print and printf functions is
 recommended.
+
+**Print Code Guideline**
+
+USRHOME code:
+
+- Never uses echo to print a message on stdout, stderr or inside a file.
+- Uses the ``printf`` function to print information expected by interactive users, such as:
+
+  - In the early stages of USRHOME startup scripts when USRHOME_DIR
+    environment variable has not yet been defined.
+  - Inside the following portions of interactive scripts that should only be
+    invoked interactively:
+
+    - inside the ``print_usage`` functions,
+    - inside prompting functions,
+    - inside some status reporting code that is activated with an explicit
+      ``--verbose`` flag,
+    - inside USRHOME unit test code (activated by ``USRHOME__TEST`` set).
+
+- Uses ``usrhome_print`` and ``usrhome_printf`` functions everywhere else; in
+  the code that could be executed inside a startup script and would report
+  status information, whether positive, warning or error information.
+- In places where some output is generated to stdout by other commands, the
+  code should pipe the output to the ``usrhome_stdout_filter`` function which
+  will forward the text to stdout only when USRHOME allows it.
+- In places where some output is generated to stderr by other commands, the
+  code should pipe the output to the ``usrhome_stderr_filter`` function which
+  will forward the text to stdout only when USRHOME allows it.
+
+Note that in a script the help and prompt code will therefore use ``printf``
+but any status printing should be done with the ``usrhome_print`` and
+``usrhome_printf`` functions.  This way the USRHOME startup scripts used in
+shells invoked where USRHOME printing is not allowed will have a minimal print
+output to increase startup time and prevent problems with Emacs Tramp access.
 
 .. ---------------------------------------------------------------------------
 
@@ -4249,12 +4295,14 @@ Thanks!
 .. _bin/usrhome-env:  bin/usrhome-env
 .. _usrhome-switch-path:  ibin/setfor-path#L201
 .. _sanitize-path: ibin/xtra/sanitize-path-posix.sh
-.. _usrhome_printf:                       ibin/xtra/print-utilities.sh#L81
-.. _usrhome_printf_stderr:                ibin/xtra/print-utilities.sh#L94
-.. _usrhome_printf_warning:               ibin/xtra/print-utilities.sh#L107
-.. _usrhome_printf_error:                 ibin/xtra/print-utilities.sh#L126
-.. _usrhome_print_error:                  ibin/xtra/print-utilities.sh#L146
-.. _usrhome_print_warning:                ibin/xtra/print-utilities.sh#L162
+.. _usrhome_stdout_filter:                ibin/xtra/print-utilities.sh#91
+.. _usrhome_stderr_filter:                ibin/xtra/print-utilities.sh#100
+.. _usrhome_printf:                       ibin/xtra/print-utilities.sh#L111
+.. _usrhome_printf_stderr:                ibin/xtra/print-utilities.sh#L123
+.. _usrhome_printf_warning:               ibin/xtra/print-utilities.sh#L135
+.. _usrhome_printf_error:                 ibin/xtra/print-utilities.sh#L153
+.. _usrhome_print_error:                  ibin/xtra/print-utilities.sh#L172
+.. _usrhome_print_warning:                ibin/xtra/print-utilities.sh#L187
 .. _Navigating efficiently with CDPATH: https://hashrocket.com/blog/posts/navigating-efficiently-with-cdpath
 .. _Linux command line navigation tips/tricks 3 - the CDPATH environment variable: https://www.howtoforge.com/tutorial/linux-command-line-tips-tricks-part-3-cdpath/
 .. _Bash cd:                               https://www.gnu.org/software/bash/manual/bash.html#index-cd
@@ -4264,6 +4312,7 @@ Thanks!
 .. _ibin/do-info-shell:                   ibin/do-info-shell
 .. _kshrc.ksh:                            dot/kshrc.ksh
 .. _ibin/do-extend-manpath:               ibin/do-extend-manpath
+
 
 .. ---------------------------------------------------------------------------
 
