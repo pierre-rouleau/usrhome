@@ -912,6 +912,8 @@ USRHOME code:
 
   - In the early stages of USRHOME startup scripts when USRHOME_DIR
     environment variable has not yet been defined.
+  - Inside the ``usrcfg/setfor-all-config.sh`` file, which is sourced *before*
+    the file defining the USRHOME functions is sourced.
   - Inside the following portions of interactive scripts that should only be
     invoked interactively:
 
