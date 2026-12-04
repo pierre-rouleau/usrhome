@@ -4,7 +4,7 @@
 # Purpose   : Set PROMPT mechanism for the yash shell.
 # Created   : Wednesday, December  2 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-04 09:58:13 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 13:40:10 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -117,6 +117,20 @@ _uh_init_colors() {
     fi
 }
 
+# Print the last status before the shell identifier.
+# The second argument selects plain or colored output.
+_uh_prompt_status() {
+    if [ "$2" = plain ]; then
+        printf '>%s' "$1"
+    elif [ "$1" -eq 0 ]; then
+        printf '%s>%s%s' "$_uh_c_green" "$1" "$_uh_c_reset"
+    else
+        printf '%s>%s%s' "$_uh_c_red" "$1" "$_uh_c_reset"
+    fi
+}
+
+
+
 # Rebuild YASH_PS1 according to the active USRHOME_PROMPT_MODEL
 _uh_render_prompt() {
     case "${USRHOME_PROMPT_MODEL:-2}" in
@@ -137,13 +151,13 @@ _uh_render_prompt() {
     case "${USRHOME_PROMPT_MODEL:-2}" in
         1)
             # Model 1: Strictly uncolored, Emacs/dumb-terminal safe
-            YASH_PS1="[\${_uh_sh}] \${_uh_user}@\${_uh_host}:\${_usrhome_prompt_dir}${_uh_pchar} "
+            YASH_PS1='$(_uh_prompt_status "$?" plain) '"[\${_uh_sh}] \${_uh_user}@\${_uh_host}:\${_usrhome_prompt_dir}${_uh_pchar} "
             export YASH_PS1
             ;;
         2)
             # Model 2 (Default): Colored single-line prompt
             _uh_init_colors
-            YASH_PS1="${_uh_c_cyan}[\${_uh_sh}]${_uh_c_reset} ${_uh_c_green}\${_uh_user}@\${_uh_host}${_uh_c_reset}:${_uh_c_blue}\${_usrhome_prompt_dir}${_uh_c_reset}${_uh_pchar} "
+            YASH_PS1='$(_uh_prompt_status "$?" color) '"${_uh_c_cyan}[\${_uh_sh}]${_uh_c_reset} ${_uh_c_green}\${_uh_user}@\${_uh_host}${_uh_c_reset}:${_uh_c_blue}\${_usrhome_prompt_dir}${_uh_c_reset}${_uh_pchar} "
             export YASH_PS1
             ;;
         3)
@@ -151,7 +165,7 @@ _uh_render_prompt() {
             _uh_init_colors
             _uh_nl='
 '
-            YASH_PS1="${_uh_c_cyan}[\${_uh_sh}]${_uh_c_reset} ${_uh_c_green}\${_uh_user}@\${_uh_host}${_uh_c_reset} ${_uh_c_yellow}\${_usrhome_prompt_dir}${_uh_c_reset}${_uh_nl}${_uh_pchar} "
+            YASH_PS1='$(_uh_prompt_status "$?" color) '"${_uh_c_cyan}[\${_uh_sh}]${_uh_c_reset} ${_uh_c_green}\${_uh_user}@\${_uh_host}${_uh_c_reset} ${_uh_c_yellow}\${_usrhome_prompt_dir}${_uh_c_reset}${_uh_nl}${_uh_pchar} "
             export YASH_PS1
             unset _uh_nl
             ;;
