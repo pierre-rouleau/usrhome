@@ -4,7 +4,7 @@
 # Purpose   : Lint shells scripts - check for issues with cd.
 # Created   : Friday, November 13 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-20 10:09:53 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 14:13:57 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -105,9 +105,9 @@ print_usage()
     to speed up overall processing of large directory trees.
 
    LIMITATIONS:
-     %s cannot analyze some code constructs and skips them issuing a warning
-     when the -v option is specified.  Each warning line printed by %s
-     starts with 'WARNING: '.
+     %s cannot analyze some code constructs and skips them issuing a
+     warning when the -v option is specified.
+     Each warning line printed by %s starts with 'WARNING: '.
      - If you want to only see the ShellCheck error count for all files under
        the current directory tree, you can use the following command:
        \"%s -s -d . | grep SHELLCHECK\"
