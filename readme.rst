@@ -4297,8 +4297,8 @@ Thanks!
 .. _bin/usrhome-env:  bin/usrhome-env
 .. _usrhome-switch-path:  ibin/setfor-path#L201
 .. _sanitize-path: ibin/xtra/sanitize-path-posix.sh
-.. _usrhome_stdout_filter:                ibin/xtra/print-utilities.sh#91
-.. _usrhome_stderr_filter:                ibin/xtra/print-utilities.sh#100
+.. _usrhome_stdout_filter:                ibin/xtra/print-utilities.sh#L91
+.. _usrhome_stderr_filter:                ibin/xtra/print-utilities.sh#L100
 .. _usrhome_printf:                       ibin/xtra/print-utilities.sh#L111
 .. _usrhome_printf_stderr:                ibin/xtra/print-utilities.sh#L123
 .. _usrhome_printf_warning:               ibin/xtra/print-utilities.sh#L135
