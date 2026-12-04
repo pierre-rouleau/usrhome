@@ -4,7 +4,7 @@
 # Purpose   : Start a yash shel in macOS.
 # Created   : Monday, November 30 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-03 16:25:21 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 16:50:10 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -48,6 +48,45 @@
 #   - $USRHOME_DIR/dot/zshenv.zsh will detect it, unset it and return
 #     from the script file to prevent execution of USRHOME startup for zsh.
 
+
+# Find brew before clearing the inherited environment.
+if brew_path=$(command -v brew 2>/dev/null) && [ -n "$brew_path" ]; then
+    :
+elif [ -x /opt/homebrew/bin/brew ]; then
+    brew_path=/opt/homebrew/bin/brew
+elif [ -x /usr/local/bin/brew ]; then
+    brew_path=/usr/local/bin/brew
+else
+    printf '%s\n' 'start: Homebrew brew command not found' >&2
+    exit 1
+fi
+
+if ! brew_prefix=$("$brew_path" --prefix); then
+    printf '%s\n' 'start: brew --prefix failed' >&2
+    exit 1
+fi
+
+case $brew_prefix in
+    /*) ;;
+    *)
+        printf '%s\n' 'start: brew --prefix did not return an absolute path' >&2
+        exit 1
+        ;;
+esac
+
+yash_path="${brew_prefix%/}/bin/yash"
+if [ ! -f "$yash_path" ] || [ ! -x "$yash_path" ]; then
+    printf 'start: executable Yash not found: %s\n' "$yash_path" >&2
+    exit 1
+fi
+
+# Note:
+# - yash-launcher is a literal placeholder for zsh’s $0: the name of the 'program'.
+# - "$yash_path" becomes zsh’s $1. The quotes preserve paths that contain spaces.
+# - exec -a -yash starts Yash with -yash as its argument zero. That is separate from zsh’s $0.
+# - "$1" expands to the value of yash_path: the full path to the Yash executable.
+
+# shellcheck disable=SC2016 # zsh expands $1 after it receives yash_path as an argument.
 exec /usr/bin/env -i \
   HOME="$HOME" \
   USER="$USER" \
@@ -55,7 +94,8 @@ exec /usr/bin/env -i \
   TERM="${TERM:-xterm-256color}" \
   PATH="/usr/bin:/bin:/usr/sbin:/sbin" \
   USRHOME_TERMINAL_LAUNCHER=1 \
-  /bin/zsh -c 'exec -a -yash /opt/homebrew/bin/yash'
+  /bin/zsh -c 'exec -a -yash "$1"' yash-launcher "$yash_path"
+
 
 # ----------------------------------------------------------------------------
 # Local Variables:
