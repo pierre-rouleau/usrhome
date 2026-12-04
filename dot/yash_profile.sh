@@ -4,7 +4,7 @@
 # Purpose   : USRHOME ~/.yash_profile: login startup for the yash shell.
 # Created   : Wednesday, December  2 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-03 16:32:05 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 12:33:12 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -97,6 +97,16 @@ case "$-" in
         ;;
 esac
 
+# Enable printing for a visible interactive session.
+# Non-interactive descendants retain any inherited policy.
+case $- in
+    *i*)
+        if [ -t 0 ] || [ -t 1 ] || [ -t 2 ]; then
+            USRHOME_PRINT_ENABLED=1
+            export USRHOME_PRINT_ENABLED
+        fi
+        ;;
+esac
 
 #[:todo 2026-12-03, by Pierre Rouleau: the following cause a crash inside macOS /etc/profile - Fix that??]
 # # 1. Optionally load /etc/profile (Yash does not read it automatically;
@@ -130,6 +140,13 @@ else
     fi
 fi
 # Leave _usrhome_config defined for $USRHOME_DIR/dot/yashrc.sh
+
+# ----------------------------------------------------------------------------
+# 6.1  - Define USRHOME printing functions
+# -------------------------------------
+#
+# shellcheck source=../ibin/xtra/print-utilities.sh
+. "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
 
 # ----------------------------------------------------------------------------
 # 7 - Trace Shell Configuration if required
