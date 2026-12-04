@@ -4,7 +4,7 @@
 # Purpose   : USRHOME ~/.yash_profile: login startup for the yash shell.
 # Created   : Wednesday, December  2 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-04 14:50:45 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 15:34:27 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -149,7 +149,7 @@ if [ -r "$_usrhome_config" ]; then
     . "$_usrhome_config"
 else
     if [ "$SHELL_IS_INTERACTIVE" = "true" ]; then
-        usrhome_printf_error "Cannot find the user's configuration file!
+        printf -- "*** USRHOME: Cannot find the user's configuration file!
 \t Expected file: %s
 \t Please write it, use the template example as basis.
 \t The template is: %s\n"  "$_usrhome_config" "$USRHOME_DIR/template/usrcfg/setfor-all-config.sh"
