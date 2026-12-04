@@ -4,7 +4,7 @@
 # Purpose   : Ripgrep search for specific file type.
 # Created   : Tuesday, June 11 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-16 09:29:06 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 12:27:12 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -26,7 +26,7 @@ case "$1" in
     rg)  cmd=rg   ;;
     rga) cmd=rga  ;;
     *)
-        usrhome_printf_error -- "INTERNAL ERROR in rg-f: arg1 is: %s\n" "$1"
+        usrhome_printf_error "INTERNAL ERROR in rg-f: arg1 is: %s\n" "$1"
         exit 4
         ;;
 esac
