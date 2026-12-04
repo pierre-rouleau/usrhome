@@ -4,7 +4,7 @@
 # Purpose   : Toggle showing host and user name in the prompt.
 # Created   : Tuesday, March 26 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-17 11:33:24 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 14:33:55 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -21,6 +21,23 @@
 . "$USRHOME_DIR/ibin/xtra/confirm-shell-restart.sh" || return 1
 usrhome_prompt_restart_preflight "${USRHOME_PROMPT_MODEL_OVERRIDE:-${USRHOME_PROMPT_MODEL-}}" || return 1
 
+
+# Fail before changing the setting if the Yash prompt cannot be refreshed.
+if [ "$USRHOME_SHELL" = yash ]; then
+    if ! command -v usrhome_yash_prompt_ready >/dev/null 2>&1 ||
+        ! usrhome_yash_prompt_ready; then
+        usrhome_printf_error 'The Yash prompt is not initialized or is unavailable in POSIX mode.\n'
+        return 1
+    fi
+    case "${USRHOME_PROMPT_MODEL:-2}" in
+        0|1|2|3) ;;
+        *)
+            usrhome_printf_error 'Invalid Yash prompt model: %s\n' "$USRHOME_PROMPT_MODEL"
+            return 1
+            ;;
+    esac
+fi
+
 if [ -z "$USRHOME_PROMPT_SHOW_USR_HOST" ]; then
     export USRHOME_PROMPT_SHOW_USR_HOST=1
 else
@@ -28,6 +45,15 @@ else
         export USRHOME_PROMPT_SHOW_USR_HOST=1
     else
         export USRHOME_PROMPT_SHOW_USR_HOST=0
+    fi
+fi
+
+# Refresh Yash before reporting success. Model 0 leaves the prompt unchanged.
+if [ "$USRHOME_SHELL" = yash ]; then
+    _uh_render_prompt || return 1
+    if [ "${USRHOME_PROMPT_MODEL:-2}" = 0 ]; then
+        usrhome_printf 'User/host setting changed; prompt model 0 is unchanged.\n'
+        return 0
     fi
 fi
 
@@ -40,9 +66,10 @@ fi
 # Proceed, using method required by shell
 # ---------------------------------------
 
-# shellcheck source=./change_prompt
-. "$USRHOME_DIR/ibin/change_prompt"
-
+if [ "$USRHOME_SHELL" != yash ]; then
+    # shellcheck source=./change_prompt
+    . "$USRHOME_DIR/ibin/change_prompt"
+fi
 
 # ----------------------------------------------------------------------------
 #  Local Variables:

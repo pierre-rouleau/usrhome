@@ -3,7 +3,7 @@
 # Purpose   : Lint shell scripts for lack of -- separators.
 # Created   : Friday, November 13 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-20 09:12:49 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 12:23:52 EST, updated by Pierre Rouleau>
 # ------------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -165,6 +165,17 @@ function audit_segment(end_op, tail,    i,j,k,cmd,w,d,stopped,need,pattern,fmt,
     }
     if (i > nt) return
     cmd = words[i]
+
+    # The usrhome printing  functions take a format or text as their first argument.
+    # They do not consume an end-of-options separator.
+    # Report an error if they are called with a -- argument separator.
+    if (!dynamic[i] &&
+        cmd ~ /^usrhome_(printf(_stderr|_warning|_error)?|print_(warning|error))$/) {
+        if (i + 1 <= nt && words[i + 1] == "--" && !dynamic[i + 1])
+            warn("UNEXPECTED -- on " cmd)
+        return
+    }
+
     if (cmd != "printf" && !(cmd in opts)) return
 
     if (cmd == "printf") {

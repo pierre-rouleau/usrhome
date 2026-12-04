@@ -4,7 +4,7 @@
 # Purpose   : Set environment to be able to run Roswell-luanched Lisp REPL via the 'lisp' command.
 # Created   : Saturday, February 14 2026
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-18 08:21:18 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 11:55:36 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -79,9 +79,9 @@ fi
 if command -v ros >/dev/null 2>&1; then
     USRHOME_PGMFOR_LISP="roswell"
     export USRHOME_PGMFOR_LISP
-    printf -- ". Using Common Lisp - %s - from %s\n" "$(ros run -- --version 2>/dev/null)" "$USRHOME_PGMFOR_LISP"
+    usrhome_printf ". Using Common Lisp - %s - from %s\n" "$(ros run -- --version 2>/dev/null)" "$USRHOME_PGMFOR_LISP"
     if command -v rlwrap > /dev/null 2>&1; then
-        printf -- "   With %s to enhance REPL line editing and history.\n" "$(rlwrap -v)"
+        usrhome_printf "   With %s to enhance REPL line editing and history.\n" "$(rlwrap -v)"
     else
         usrhome_printf_warning 'rlwrap is not available.  Install it to enhance Roswell REPL.\n'
     fi

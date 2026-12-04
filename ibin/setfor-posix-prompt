@@ -4,13 +4,13 @@
 # Purpose   : Set PROMPT syetm for baisc POSIX shells.
 # Created   : Monday, November 30 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-01 20:18:56 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-03 13:37:45 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
 #
 # Helper that sets up the USRHOME prompt mechanism for the POSIX minimal
-# shells: dash, ash, yash and posh
+# shells: dash, ash and posh
 #
 
 # ----------------------------------------------------------------------------
@@ -142,7 +142,13 @@ alias usrhome-prompt-model-to='usrhome_prompt_model_to'
 
 # Wrap cd so dynamic ~-abbreviated $PWD stays updated when USRHOME manages PS1
 cd() {
-    command cd "$@" && _uh_render_prompt
+    if command cd "$@"; then
+        # A prompt-rendering failure must not change the cd status.
+        _uh_render_prompt || :
+        return 0
+    else
+        return "$?"
+    fi
 }
 
 # Initialize prompt on shell startup

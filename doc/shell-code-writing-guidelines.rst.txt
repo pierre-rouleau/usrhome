@@ -6,7 +6,7 @@ Guidelines for writing POSIX-Compliant shell scripts
 :Project: USRHOME
 :Created:  Sunday, November 15 2026.
 :Author:  Pierre Rouleau <prouleau001@gmail.com>
-:Modified: 2026-11-15 11:52:12, by Pierre Rouleau.
+:Modified: 2026-12-03 10:09:59 EST, updated by Pierre Rouleau.
 :Copyright: © 2026, Pierre Rouleau
 
 
@@ -41,19 +41,29 @@ Choose the check based on the requirement:
 - To reject a missing or empty argument, use ``[ -z "${1-}" ]``. This also works with set -u.
 - To reject whitespace-only arguments too, use the case pattern from my
   previous reply. That is an extra input rule, not a general requirement for
-  shell scripts.
+  shell scripts.  Also note that the code is strictly POSIX-compliant and will
+  work even on the posh shell.  It builds the whitespace characters instead of
+  using ``[![:space:]]`` (which works on all POSIX shells USRHOME supports,
+  but does not work on posh):
 
   .. code:: sh
 
-             case ${1-} in
-                 *[![:space:]]*)
-                     # The argument contains a non-whitespace character.
-                     ;;
-                 *)
-                     printf '%s\n' 'The first argument is missing, empty, or whitespace-only' >&2
-                     exit 1
-                     ;;
-             esac
+            _uh_whitespace=$(printf ' \t\n\r\013\014') || {
+                echo 'Cannot construct the whitespace list' >&2
+                exit 1
+            }
+
+            case ${1-} in
+                *[!"$_uh_whitespace"]*)
+                    # The argument contains a non-whitespace character.
+                    ;;
+                *)
+                    printf '%s\n' 'The first argument is missing, empty, or whitespace-only' >&2
+                    exit 1
+                    ;;
+            esac
+
+            unset _uh_whitespace
 
 - Other checks on argument counts:
 

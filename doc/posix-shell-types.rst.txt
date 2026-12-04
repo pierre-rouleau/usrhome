@@ -6,7 +6,7 @@ POSIX Shell Types
 :Project:
 :Created:  Sunday, November 29 2026.
 :Author:  Pierre Rouleau <prouleau001@gmail.com>
-:Modified: 2026-12-01 17:04:17 EST, updated by Pierre Rouleau.
+:Modified: 2026-12-04 17:56:24 EST, updated by Pierre Rouleau.
 :Copyright: © 2026, Pierre Rouleau
 
 
@@ -25,9 +25,15 @@ Interactive vs. Non-Interactive
 
 **Interactive:**
 
+An interactive shell normally displays a prompt and reads commands from the user.
+
 Standard input (*stdin*) and standard error (*stderr*) are connected to a terminal
 (*tty*). The shell displays a prompt, reads commands typed by the person user, enables
 job control (like ``Ctrl+C`` or **fg**), and avoids exiting on minor errors.
+
+Yash automatically selects interactive mode when it reads standard input and both
+*stdin* and *stderr* are terminals.  ``-i`` forces interactive mode; ``+i``
+disables it.
 
 **Non-Interactive:**
 
@@ -41,15 +47,21 @@ Login vs. Non-Login
 
 **Login:**
 
-The first shell spawned when the user **authenticate into a system**. Its purpose is to
-set up the session-wide environment (like ``PATH``, ``LANG``, and environment
-variables) that child processes will inherit.
+A shell started in login mode, either by a login program or explicitly, such as
+with ``yash -l``.  The shell does not itself authenticate the user.  The startup
+files it reads depend on the shell and its options.
+
+On several system it's first shell spawned when the user **authenticate into a
+system**. Its purpose is to set up the session-wide environment (like
+``PATH``, ``LANG``, and environment variables) that child processes will
+inherit.
 
 **Non-Login:**
 
-Any subsequent shell spawned **inside an already-authenticated session**.
-Because environment variables are already inherited from the parent session,
-it focuses only on shell-specific settings (like aliases, functions, and prompt styling).
+A shell that was not started in login mode.  It inherits environment variables
+from its parent process and may load shell-specific settings.
+
+
 
 .. ---------------------------------------------------------------------------
 
@@ -93,59 +105,162 @@ interactive shells. However, modern POSIX-compliant shells like **Bash** and **Z
 use specific file chains based on these combinations:
 
 
-============= ==================================================== ========================================= ===========================================
-Shell         Login Files (in order)                               Interactive Non-Login Files               Non-Interactive Files
-============= ==================================================== ========================================= ===========================================
-**bash**      1) ``/etc/profile``                                  1) ``/etc/bash.bashrc`` *(distro-dep.)*   File pointed to by ``$BASH_ENV`` *(if set;
-              2) First found of: ``~/.bash_profile``,              2) ``~/.bashrc``                          otherwise none)*
-                 ``~/.bash_login``, or ``~/.profile``
+= ============= ==================================================== ========================================= =========================================== ====================================
+  Shell         Login Shell Files (in order)                         Interactive Non-Login Shell Files         Non-Interactive Shell Files                 Other
+= ============= ==================================================== ========================================= =========================================== ====================================
+. **bash**      1) ``/etc/profile``                                  1) ``/etc/bash.bashrc`` *(distro-dep.)*   File pointed to by ``$BASH_ENV`` *(if set;
+                2) First found of: ``~/.bash_profile``,              2) ``~/.bashrc``                          otherwise none)*
+                   ``~/.bash_login``, or ``~/.profile``
 
-              On exit: ``~/.bash_logout``,
-              ``/etc/bash.bash_logout)``
+                On exit: ``~/.bash_logout``,
+                ``/etc/bash.bash_logout)``
 
-**zsh**       1) ``/etc/zshenv`` -> ``~/.zshenv``                  1) ``/etc/zshenv`` -> ``~/.zshenv``        1) ``/etc/zshenv`` -> ``~/.zshenv``
-              2) ``/etc/zprofile`` -> ``~/.zprofile``              2) ``/etc/zshrc`` -> ``~/.zshrc``
-              3) ``/etc/zshrc`` -> ``~/.zshrc`` *(if interactive)*
-              4) ``/etc/zlogin`` -> ``~/.zlogin``
+. **zsh**       1) ``/etc/zshenv`` -> ``~/.zshenv``                  1) ``/etc/zshenv`` -> ``~/.zshenv``        1) ``/etc/zshenv`` -> ``~/.zshenv``
+                2) ``/etc/zprofile`` -> ``~/.zprofile``              2) ``/etc/zshrc`` -> ``~/.zshrc``
+                3) ``/etc/zshrc`` -> ``~/.zshrc`` *(if interactive)*
+                4) ``/etc/zlogin`` -> ``~/.zlogin``
 
-              On exit: ``~/.zlogout`` -> ``/etc/zlogout``
+                On exit: ``~/.zlogout`` -> ``/etc/zlogout``
 
-**dash** /    1) ``/etc/profile``                                  File pointed to by ``$ENV`` *(if set)*    *None*
-**ash**       2) ``~/.profile``
-              3) ``$ENV`` *(if interactive)*
+. **dash** /    1) ``/etc/profile``                                  File pointed to by ``$ENV`` *(if set)*    *None*
+  **ash**       2) ``~/.profile``
+                3) ``$ENV`` *(if interactive)*
 
-**ksh93**     1) ``/etc/profile``                                  ``$ENV`` *(fallback:* ``~/.kshrc`` *)*    *None*
-              2) ``~/.profile``
-              3) ``$ENV`` or ``~/.kshrc`` *(if interactive)*
+. **ksh93**     1) ``/etc/profile``                                  ``$ENV`` *(fallback:* ``~/.kshrc`` *)*    *None*
+                2) ``~/.profile``
+                3) ``$ENV`` or ``~/.kshrc`` *(if interactive)*
 
-**ksh88**     1) ``/etc/profile``                                  ``$ENV`` *(no fallback)*                  ``$ENV`` *(historical quirk; ignored in
-              2) ``~/.profile``                                                                              ksh93)*
-              3) ``$ENV`` *(if interactive)*
+. **ksh88**     1) ``/etc/profile``                                  ``$ENV`` *(no fallback)*                  ``$ENV`` *(historical quirk; ignored in
+                2) ``~/.profile``                                                                              ksh93)*
+                3) ``$ENV`` *(if interactive)*
 
-**mksh** /    1) ``/etc/profile``                                  ``$ENV``, fallback: ``~/.mkshrc`` or      *None*
-**pdksh**     2) ``~/.profile``                                    ``~/.kshrc``
-              3) ``$ENV`` or fallback *(if interactive)*
+. **oksh**      1) ``/etc/profile``                                  1) ``$ENV`` *(no fallback)*               *None*                                      **Privileged shell** ( ``-p`` flag):
+                2) ``~/.profile``                                                                                                                          Reads only ``/etc/suid_profile``
+                3) ``$ENV`` *(if interactive)*                                                                                                             It ignores ``~/.profile`` and ``$ENV``
+                                                                                                                                                           for security.
 
-**yash**      1) ``/etc/profile``                                  ``$ENV`` *(fallback:* ``~/.yashrc`` *)*   *None*
-              2) ``~/.profile``
-              3) ``$ENV`` or ``~/.yashrc`` *(if interactive)*
+. **mksh** /    1) ``/etc/profile``                                  ``$ENV``, fallback: ``~/.mkshrc`` or      *None*
+  **pdksh**     2) ``~/.profile``                                    ``~/.kshrc``
+                3) ``$ENV`` or fallback *(if interactive)*
 
-**posh**      1) ``/etc/profile``                                  ``$ENV`` *(no fallback)*                  *None*
-              2) ``~/.profile``
-              3) ``$ENV`` *(if interactive)*
+. **yash**      1) Profile, unless POSIXly-correct.                  1) RC file; see details below.            - **Login**: profile unless                 See Yash startup details below.
+                2) RC file if interactive; see details below.                                                    POSIXly-correct.
+                                                                                                               - **Non-login**: no startup file.
 
-**tcsh** /    1) ``/etc/csh.cshrc`` -> ``/etc/csh.login``          1) ``/etc/csh.cshrc``                     Same as Interactive *(unless* ``-f`` *flag is passed)*
-**csh**       2) ``~/.tcshrc`` *(or* ``~/.cshrc`` *)*              2) ``~/.tcshrc`` *(or* ``~/.cshrc`` *)*
-              3) ``~/.login``
+                3) ``$ENV`` or ``~/.yashrc`` *(if interactive)*
 
-              On exit: ``/etc/csh.logout`` -> ``~/.logout``
-============= ==================================================== ========================================= ===========================================
+. **posh**      1) ``/etc/profile``                                  ``$ENV`` *(no fallback)*                  *None*
+                2) ``~/.profile``
+                3) ``$ENV`` *(if interactive)*
+
+. **tcsh** /    1) ``/etc/csh.cshrc`` -> ``/etc/csh.login``          1) ``/etc/csh.cshrc``                     Same as Interactive *(unless*
+  **csh**       2) ``~/.tcshrc`` *(or* ``~/.cshrc`` *)*              2) ``~/.tcshrc`` *(or* ``~/.cshrc`` *)*   ``-f`` *flag is passed)*
+                3) ``~/.login``
+
+                On exit: ``/etc/csh.logout`` -> ``~/.logout``
+= ============= ==================================================== ========================================= =========================================== ====================================
 
 
 On macOS, /bin/sh is a thin wrapper to the old Bash 3.2, with arg[0]
 set to sh to act as a strict POSIX shell. By default it is a non-login shell
 and does not source any startup file.
 However, the ``/bin/sh -l`` starts a login shell that sources ``/etc/profile`` and ``~/.profile``
+
+Yash startup details
+--------------------
+
+These rules describe the current upstream C implementation of Yash.  Startup
+behaviour can differ in other versions.
+
+If the real and effective user IDs differ, or the real and effective group IDs
+differ, Yash skips the startup files below.  Otherwise, unless an option disables
+the step:
+
+- Outside POSIXly-correct mode, a login shell tries to read one profile.
+- An interactive shell then tries to read one RC file, whether it is a login
+  shell or not.
+
+Outside POSIXly-correct mode, without an explicit profile or RC file option,
+Yash tries these paths in order:
+
+- Profile: ``$XDG_CONFIG_HOME/yash/profile``, ``$HOME/.config/yash/profile``,
+  then ``$HOME/.yash_profile``.
+- RC file: ``$XDG_CONFIG_HOME/yash/rc``, ``$HOME/.config/yash/rc``, then
+  ``$HOME/.yashrc``.  If none can be opened, Yash searches ``$YASH_LOADPATH``
+  for ``initialization/default``.
+
+Yash skips the ``XDG_CONFIG_HOME`` candidate if that variable is unset or
+empty.  It also tries the ``$HOME/.config`` candidate when
+``XDG_CONFIG_HOME`` is set.  Yash uses the first file it can open.
+
+``--profile=FILE`` selects a profile for a login shell.  ``--rcfile=FILE``
+selects an RC file for an interactive shell.  An explicit file does not fall
+back to the default paths if it cannot be opened.  ``--noprofile`` skips the
+profile; ``--norcfile`` skips interactive initialization.
+
+If Yash starts in POSIXly-correct mode, it skips its login profile.  For an
+interactive shell with ``ENV`` set, it expands ``ENV`` and reads the resulting
+path instead of the normal RC file, unless ``--norcfile`` is specified.  In
+this mode it ignores ``--rcfile``.  Invoking Yash as ``sh`` or starting it with
+``-o posixly-correct`` enables this mode.
+
+Yash does not automatically read ``/etc/profile``, ``/etc/yashrc``, or
+``~/.profile``.  It has no dedicated logout file; an ``EXIT`` trap can perform
+exit actions.
+
+See the `Yash invocation documentation <https://magicant.github.io/yash/doc/invoke.html>`_.
+
+.. ---------------------------------------------------------------------------
+
+
+Features of Korn Shells
+=======================
+
+===================== ========================================== =============================== ======================================= =======================================
+Feature / Aspect      **oksh** (OpenBSD ``ksh``)                 **pdksh**                       **mksh** (MirBSD ``ksh``)               **ksh93** (AT&T KornShell)
+===================== ========================================== =============================== ======================================= =======================================
+**Lineage**           Forked from ``pdksh``                      Clean-room ``ksh88`` clone      Forked from OpenBSD ``ksh`` (``pdksh``) Official AT&T successor to ``ksh88``
+**Target Standard**   POSIX ``sh`` + ``ksh88``                   POSIX ``sh`` + ``ksh88``        POSIX ``sh`` + ``ksh88`` + extras       ``ksh88`` + major language extensions
+**Arithmetic**        Integer only (32/64-bit)                   Integer only                    32-bit wraparound integer only          Floating-point & integer
+**Arrays**            1D indexed arrays only                     1D indexed arrays only          1D indexed arrays only                  Indexed & associative arrays
+**Scoping**           Dynamic scoping (``typeset``)              Dynamic scoping                 Dynamic scoping                         Static/lexical scoping (``function``)
+**Binary & Speed**    Very small (~200–300 KB), ultra-fast       Small, fast (unmaintained)      Small (~300 KB), ultra-fast             Larger (~1+ MB), fast execution
+**Interactive**       Minimal (tab-complete, ``vi`` / ``emacs``) Minimal                         Moderate (UTF-8 edit, ``PS1`` escapes)  Moderate (multiline edit, keybindings)
+===================== ========================================== =============================== ======================================= =======================================
+
+
+Features of the minimal POSIX shells
+====================================
+
+===================== ======================= ============================ ============================== ===========================
+Feature               dash                    ash (BusyBox)                yash                           posh
+===================== ======================= ============================ ============================== ===========================
+Primary Use Case      Fast /bin/sh scripting  Embedded / Alpine Linux      Interactive + Strict POSIX     Testing script portability
+Tab Completion        No                      Basic (files/commands)       Advanced (100+ commands)       No
+Command History       Minimal (if libedit)    Yes                          Yes (with prediction)          No
+Arrays                No                      No                           Yes                            No
+``[[ ... ]]``         No                      Optional (enabled in Alpine) No (uses POSIX ``[ ]``)        No
+Brace Expansion       No                      Optional                     Yes                            No
+``local`` Variables   Yes                     Yes                          Yes                            Yes
+Floating-Point Math   No                      No                           Yes                            No
+===================== ======================= ============================ ============================== ===========================
+
+Shell Support for PROMPT_COMMAND and alternatives
+=================================================
+
+=============  ==============  ==================  ========================  ===============================================================
+Shell Family   Shell           PROMPT_COMMAND?     Equivalent / Workaround   Notes
+=============  ==============  ==================  ========================  ===============================================================
+GNU            Bash            Yes (String/Array)  ``PROMPT_COMMAND``        Origin of the variable. Runs before ``PS1`` is displayed.
+Z              Zsh             No                  ``precmd`` hook           Define ``precmd()`` or append to ``precmd_functions``.
+Minimal POSIX  yash            Yes (Non-POSIX)     ``PROMPT_COMMAND``        Ignored with ``--posix``. Also offers ``POST_PROMPT_COMMAND``.
+Minimal POSIX  ash (BusyBox)   No                  ``$(cmd)`` in ``PS1``     Evaluates single-quoted command substitutions in ``PS1``.
+Minimal POSIX  dash (Debian)   No                  None                      Strictly POSIX; no ``PS1`` command evaluation or hooks.
+Korn           ksh93           No                  ``$(cmd)`` / ``PS1.get``  Single-quoted ``PS1`` evaluates; supports discipline funcs.
+Korn           ksh88           No                  ``$(cmd)`` in ``PS1``     Evaluates command substitutions in single-quoted ``PS1``.
+Korn           mksh / pdksh    No                  ``$(cmd)`` in ``PS1``     Evaluates single-quoted ``PS1`` (``$( cmd)`` avoids subshell).
+Korn           oksh (OpenBSD)  No                  ``$(cmd)`` in ``PS1``     Portable OpenBSD fork; uses single-quoted ``PS1`` substitution.
+=============  ==============  ==================  ========================  ===============================================================
 
 
 .. ---------------------------------------------------------------------------

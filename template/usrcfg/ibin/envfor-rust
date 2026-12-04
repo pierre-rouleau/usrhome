@@ -4,7 +4,7 @@
 # Purpose   : Setup Rust programming environment.
 # Created   : Monday, April  1 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-18 09:58:02 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 10:50:45 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -72,7 +72,7 @@ else
         . "$HOME/.cargo/env"
         export CARGO_HOME="$HOME/.cargo"
         usrhome_rustv=$(rustc --version | awk '{print substr($0,7)}')
-        printf ". Using Rust %s.\n" "$usrhome_rustv"
+        usrhome_printf ". Using Rust %s.\n" "$usrhome_rustv"
         # Check for presence of the Rust source files in
         # the public rust repo expected by USRHOME
         usrhome_rustv_fpathname="$USRHOME_DIR_OTHER/rust/src/version"

@@ -1,0 +1,103 @@
+#!/bin/sh
+# SH FILE: start
+#
+# Purpose   : Start a yash shel in macOS.
+# Created   : Monday, November 30 2026.
+# Author    : Pierre Rouleau <prouleau001@gmail.com>
+# Time-stamp: <2026-12-04 16:50:10 EST, updated by Pierre Rouleau>
+# ----------------------------------------------------------------------------
+# Module Description
+# ------------------
+#
+# A start script to setup a macOS system-specific clean yash shell.
+#
+# To use it:
+#
+#  - Create a new Terminal setting for this shell.  Inside it:
+#    - Inside the Shell tab:
+#      - Check the 'Run Command' field,
+#        - Store the absolute path of this file inside the field.
+#      - Un-check the 'Run inside shell' field.
+#      - Add -yash to the list of processes listed in the list box
+#        under the button: 'Ask before closing/Only if thre are processes other than the login shell and:'
+#
+# The yash shell does not write an history or in any other files in HOME.
+
+# ----------------------------------------------------------------------------
+# Dependencies
+# ------------
+#
+# macOS, Terminal app, zsh, yash.
+
+# ----------------------------------------------------------------------------
+# Code
+# ----
+#
+# The following uses:
+#
+# • env -i: Wipes inherited variables cleanly before explicitly passing HOME, USER, LOGNAME, TERM, and PATH.
+# • ENV="$HOME/.profile: to
+# • /bin/zsh -c 'exec -a -yash /bin/yash': Because POSIX /bin/sh (yash) does not
+#   support the -a flag on exec, use /bin/zsh -c to set argv[0] to -yash (login shell).
+#   Terminal recognizes the - prefix as a login session, allowing the red close button to
+#   terminate it cleanly when the -yash is listed in the settings process list
+#
+# This is a terminal launcher script that uses zsh, or dash.
+# - We do not want all of USRHOME configuration for Zsh or dash to execute.
+# - To prevent that set USRHOME_TERMINAL_LAUNCHER to 1
+#   - $USRHOME_DIR/dot/zshenv.zsh will detect it, unset it and return
+#     from the script file to prevent execution of USRHOME startup for zsh.
+
+
+# Find brew before clearing the inherited environment.
+if brew_path=$(command -v brew 2>/dev/null) && [ -n "$brew_path" ]; then
+    :
+elif [ -x /opt/homebrew/bin/brew ]; then
+    brew_path=/opt/homebrew/bin/brew
+elif [ -x /usr/local/bin/brew ]; then
+    brew_path=/usr/local/bin/brew
+else
+    printf '%s\n' 'start: Homebrew brew command not found' >&2
+    exit 1
+fi
+
+if ! brew_prefix=$("$brew_path" --prefix); then
+    printf '%s\n' 'start: brew --prefix failed' >&2
+    exit 1
+fi
+
+case $brew_prefix in
+    /*) ;;
+    *)
+        printf '%s\n' 'start: brew --prefix did not return an absolute path' >&2
+        exit 1
+        ;;
+esac
+
+yash_path="${brew_prefix%/}/bin/yash"
+if [ ! -f "$yash_path" ] || [ ! -x "$yash_path" ]; then
+    printf 'start: executable Yash not found: %s\n' "$yash_path" >&2
+    exit 1
+fi
+
+# Note:
+# - yash-launcher is a literal placeholder for zsh’s $0: the name of the 'program'.
+# - "$yash_path" becomes zsh’s $1. The quotes preserve paths that contain spaces.
+# - exec -a -yash starts Yash with -yash as its argument zero. That is separate from zsh’s $0.
+# - "$1" expands to the value of yash_path: the full path to the Yash executable.
+
+# shellcheck disable=SC2016 # zsh expands $1 after it receives yash_path as an argument.
+exec /usr/bin/env -i \
+  HOME="$HOME" \
+  USER="$USER" \
+  LOGNAME="$LOGNAME" \
+  TERM="${TERM:-xterm-256color}" \
+  PATH="/usr/bin:/bin:/usr/sbin:/sbin" \
+  USRHOME_TERMINAL_LAUNCHER=1 \
+  /bin/zsh -c 'exec -a -yash "$1"' yash-launcher "$yash_path"
+
+
+# ----------------------------------------------------------------------------
+# Local Variables:
+# sh-shell: sh
+# End:

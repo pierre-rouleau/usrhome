@@ -1,0 +1,378 @@
+# Sourced script: setfor-yash-prompt  -*- mode: sh; -*-
+# shellcheck shell=sh
+#
+# Purpose   : Set PROMPT mechanism for the yash shell.
+# Created   : Wednesday, December  2 2026.
+# Author    : Pierre Rouleau <prouleau001@gmail.com>
+# Time-stamp: <2026-12-04 16:23:51 EST, updated by Pierre Rouleau>
+# ----------------------------------------------------------------------------
+# Module Description
+# ------------------
+#
+#
+
+
+# ----------------------------------------------------------------------------
+# Dependencies
+# ------------
+#
+# The yash shell
+
+
+# ----------------------------------------------------------------------------
+# Code
+# ----
+#
+#
+# Source this file only in interactive shells.
+# Return if the shell is not interactive.
+case $- in
+    *i*) ;;
+    *) return 0 ;;
+esac
+
+# Do not reuse readiness inherited from another shell.
+unset USRHOME_YASH_PROMPT_READY
+
+# ----------------------------------------------------------------------------
+# Prompt support for yash:
+#
+#  - Use YASH_PS1 instead of PS1
+#  -  YASH_PS1R is supported by yash but currently not supported.
+#     [:todo 2026-12-02, by Pierre Rouleau: Add support for YASH_PS1R in the future??]
+#  - Use Yash zero-width aware \f codes instead of the ANSI escape codes.
+#
+
+# Dedicated Style Variables (PS1S and PS2S).
+#
+# According to the yash interactive mode documentation, PS1S controls the font
+# style of user-typed text at the primary prompt (PS1), while PS2S does the
+# same for the secondary continuation prompt (PS2).
+#
+# Font Specification Notation (\fo).
+#
+# yash uses its own \f notation rather than raw ANSI codes in prompt
+# variables. In yash's default configuration (yashrc), PS1S is set to \fo,
+# where o stands for bold (alongside i for dim, x for invisible, and D for
+# normal/default).
+#
+# Automatic Line-Editing Reset.
+#
+# Because yash's built-in line editor (le) manages PS1S directly, it outputs
+# the ANSI sequence for bold when rendering your typed input buffer and
+# automatically outputs a reset sequence (\fD / \e[0m) as soon as you press
+# Enter. This ensures your command's output is never accidentally bolded.
+#
+
+#
+# Supports USRHOME_PROMPT_MODEL:
+#   0 : Do not modify YASH_PS1 (leave system/user default)
+#   1 : Plain/minimal prompt without ANSI colors (ideal for Emacs shell/dumb terminals)
+#   2 : Default colored prompt (shell tag, user@host, ~-abbreviated PWD)
+#   3 : Extended/multi-line colored prompt (adds timestamp/exit status or full context)
+#
+#
+
+# Default to prompt model 2 if unset
+: "${USRHOME_PROMPT_MODEL:=2}"
+
+# Cache static session info once
+_uh_user="${USER:-$(id -un)}"
+_uh_host="$(uname -n)"
+_uh_host="${_uh_host%%.*}"
+_uh_sh="${0##*/}"
+_uh_sh="${_uh_sh#-}"
+
+# Optional: Detect which shell is running for the prompt label
+if [ "$(id -u)" -eq 0 ]; then
+    _uh_pchar='#'
+else
+    _uh_pchar='$'
+fi
+
+# Generate ANSI color helpers (disabled if NO_COLOR is set or TERM=dumb)
+_uh_init_colors() {
+    if [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != "dumb" ]; then
+        _uh_c_reset='\fD.'
+        _uh_c_bold='\fo.'
+        _uh_c_default='\fd.'
+        _uh_c_black='\fk.'
+        _uh_c_blue='\fb.'
+        _uh_c_cyan='\fc.'
+        _uh_c_green='\fg.'
+        _uh_c_magenta='\fm.'
+        _uh_c_red='\fr.'
+        _uh_c_white='\fw.'
+        _uh_c_yellow='\fy.'
+    else
+        _uh_c_reset=''
+        _uh_c_bold=''
+        _uh_c_default=''
+        _uh_c_black=''
+        _uh_c_blue=''
+        _uh_c_cyan=''
+        _uh_c_green=''
+        _uh_c_magenta=''
+        _uh_c_red=''
+        _uh_c_white=''
+        _uh_c_yellow=''
+    fi
+}
+
+# Print the last status before the shell identifier.
+# The second argument selects plain or colored output.
+_uh_prompt_status() {
+    if [ "$2" = plain ]; then
+        printf '>%s' "$1"
+    elif [ "$1" -eq 0 ]; then
+        printf '%s>%s%s' "$_uh_c_green" "$1" "$_uh_c_reset"
+    else
+        printf '%s>%s%s' "$_uh_c_red" "$1" "$_uh_c_reset"
+    fi
+}
+
+
+
+# Rebuild YASH_PS1 according to the active USRHOME_PROMPT_MODEL
+_uh_render_prompt() {
+    case "${USRHOME_PROMPT_MODEL:-2}" in
+        0)
+            # Leave YASH_PS1 untouched
+            return 0
+            ;;
+    esac
+
+    # Abbreviate $HOME to ~ in $PWD and retain the result.
+    # YASH_PS1 expands this variable when the prompt is displayed.
+    case "${PWD:-}" in
+        "$HOME")   _usrhome_prompt_dir='~' ;;
+        "$HOME"/*) _usrhome_prompt_dir="~${PWD#"$HOME"}" ;;
+        *)         _usrhome_prompt_dir="${PWD:-?}" ;;
+    esac
+
+    # Refresh the color helpers before building the prompt.
+    _uh_init_colors
+
+    if [ "${USRHOME_PROMPT_SHOW_USR_HOST-0}" = 1 ]; then
+        # Yash expands the user and host references when displaying the prompt.
+        # shellcheck disable=SC2016
+        _uh_identity_plain='${_uh_user}@${_uh_host}:'
+        _uh_identity_color="${_uh_c_green}\${_uh_user}@\${_uh_host}${_uh_c_reset}:"
+        _uh_identity_extended="${_uh_c_green}\${_uh_user}@\${_uh_host}${_uh_c_reset} "
+    else
+        _uh_identity_plain=
+        _uh_identity_color=
+        _uh_identity_extended=
+    fi
+
+    case "${USRHOME_PROMPT_MODEL:-2}" in
+        1)
+            # Model 1: Strictly uncolored, Emacs/dumb-terminal safe
+            # shellcheck disable=SC2016 # Yash expands this when displaying the prompt.
+            _uh_meta='$(_uh_prompt_status ${?} plain) ${_uh_elapsed-} L${SHLVL:-?} $(date +%H:%M:%S) '
+            YASH_PS1="${_uh_meta}[\${_uh_sh}] ${_uh_identity_plain}\${_usrhome_prompt_dir}${_uh_pchar} "
+            export YASH_PS1
+            unset _uh_meta
+            ;;
+        2)
+            # Model 2 (Default): Colored single-line prompt
+            # shellcheck disable=SC2016 # Yash expands this when displaying the prompt.
+            _uh_meta='$(_uh_prompt_status ${?} color) ${_uh_elapsed-} L${SHLVL:-?} $(date +%H:%M:%S) '
+            YASH_PS1="${_uh_meta}${_uh_c_cyan}[\${_uh_sh}]${_uh_c_reset} ${_uh_identity_color}${_uh_c_blue}\${_usrhome_prompt_dir}${_uh_c_reset}${_uh_pchar} "
+            export YASH_PS1
+            unset _uh_meta
+            ;;
+        3)
+            # Model 3: Colored two-line prompt with working directory on top line
+            _uh_nl='
+'
+            # shellcheck disable=SC2016 # Yash expands this when displaying the prompt.
+            _uh_meta='$(_uh_prompt_status ${?} color) ${_uh_elapsed-} L${SHLVL:-?} $(date +%H:%M:%S) '
+            YASH_PS1="${_uh_meta}${_uh_c_cyan}[\${_uh_sh}]${_uh_c_reset} ${_uh_identity_extended}${_uh_c_yellow}\${_usrhome_prompt_dir}${_uh_c_reset}${_uh_nl}${_uh_pchar} "
+            export YASH_PS1
+            unset _uh_meta _uh_nl
+            ;;
+        *)
+            printf 'usrhome: invalid USRHOME_PROMPT_MODEL "%s" (expected 0, 1, 2, or 3)\n' "$USRHOME_PROMPT_MODEL" >&2
+            unset _uh_identity_plain _uh_identity_color _uh_identity_extended
+            return 1
+            ;;
+    esac
+
+    unset _uh_identity_plain _uh_identity_color _uh_identity_extended
+    # Also render typed command in bold:
+    PS1S='\fo'
+    export PS1S
+}
+
+# Switch prompt model interactively (POSIX function + hyphenated alias)
+usrhome_prompt_model_to() {
+    case "${1:-}" in
+        0|1|2|3)
+            USRHOME_PROMPT_MODEL="$1"
+            export USRHOME_PROMPT_MODEL
+            _uh_render_prompt
+            ;;
+        current)
+            printf -- "Using prompt model %s\n"  "$USRHOME_PROMPT_MODEL"
+            ;;
+        *)
+            printf 'Usage: usrhome-prompt-model-to <0|1|2|3|current>\n' >&2
+            return 1
+            ;;
+    esac
+}
+
+alias usrhome-prompt-model-to='usrhome_prompt_model_to'
+
+# Wrap cd so dynamic ~-abbreviated $PWD stays updated when USRHOME manages YASH_PS1
+cd() {
+    command cd "$@" && _uh_render_prompt
+}
+
+
+# ----------------------------------------------------------------------------
+# - Define yash specific set_title and PROMPT_COMMAND
+# ---------------------------------------------------
+#
+# The yash shell does not support the HOSTNAME environment variable.
+
+if usrhome__yash_title_host=$(uname -n 2>/dev/null); then
+    usrhome__yash_title_host=${usrhome__yash_title_host%%.*}
+else
+    usrhome__yash_title_host=
+fi
+
+if [ -z "$usrhome__yash_title_host" ]; then
+    usrhome__yash_title_host='?'
+fi
+
+usrhome__yash_title_emit() {
+    # Do not send terminal controls to Emacs, dumb terminals, or files.
+    [ -z "${INSIDE_EMACS-}" ]   || return 0
+    [ "${TERM:-dumb}" != dumb ] || return 0
+    [ -t 2 ] || return 0
+
+    printf '\033]2;%s\007' "$(
+        printf '%s (yash: %s:%s)' \
+            "${title_text-}" "${usrhome__yash_title_host:-?}" "${PWD-?}"
+    )" >&2
+}
+
+set_title() {
+    case $- in
+        *i*) ;;
+        *) return 0 ;;
+    esac
+
+    title_text=$*
+    USRHOME_TITLE=$title_text
+    export USRHOME_TITLE
+
+    # Update immediately, including before a long-running command.
+    usrhome__yash_title_emit
+}
+
+# Preserve an inherited title until user configuration changes it.
+set_title "${USRHOME_TITLE-}"
+
+# ----------------------------------------------------------------------------
+# Timer
+# -----
+
+_uh_started=
+# Use the startup timestamp only once and only in its original shell.
+if [ "${_uh_yash_start_owner-}" = "$$" ]; then
+    _uh_started=${_uh_yash_start-}
+fi
+unset _uh_yash_start
+_uh_elapsed='et:?'
+
+_uh_timer_start() {
+    if _uh_started=$(date +%s 2>/dev/null); then
+        case $_uh_started in
+            ''|*[!0-9]*) _uh_started= ;;
+        esac
+    else
+        _uh_started=
+    fi
+}
+
+_uh_timer_stop() {
+    _uh_elapsed='et:?'
+    if _uh_ended=$(date +%s 2>/dev/null); then
+        case ${_uh_started-}:$_uh_ended in
+            *[!0-9:]*|:*|*:) ;;
+            *)
+                if [ "$_uh_ended" -ge "$_uh_started" ]; then
+                    _uh_elapsed="et:$((_uh_ended - _uh_started))s"
+                fi
+                ;;
+        esac
+    fi
+    _uh_started=
+    unset _uh_ended
+}
+
+# ----------------------------------------------------------------------------
+# Install the prompt hook
+# -----------------------
+
+case "$(set +o)" in
+     *"set -o posixly-correct"*|*"set -o posixlycorrect"*)
+        # yash runs in POSIX mode: PROMPT_COMMAND is not available.
+        #shellcheck disable=SC2016 # matching the expression non-expanded
+        case ${PS1-} in
+            *'$(usrhome__yash_title_emit)'*) ;;
+            *) PS1='$(usrhome__yash_title_emit)'"${PS1-}" ;;
+        esac
+        ;;
+
+    *)
+        # yash runs in standard yash mode with extensions enabled: PROMPT_COMMAND is available
+        #
+        # The yash shell (unless running in strict-POSIX mode) supports the Bash-like
+        # PROMPT_COMMAND.  That variable holds a command, or an array of commands,
+        # that executes automatically right before the shell displays each primary
+        # prompt (PS1).
+        #
+        # Preserve any prompt commands installed by user configuration.
+        # - first ensure that PROMPT_COMMAND is defined (with a value or the empty string)
+        # - Showing 2 ways of doing this.
+        #   The first one, using the no-op built-in (:) with a parameter expansion,
+        #   is commented out and left for reference.
+        #
+        # : "${PROMPT_COMMAND=}"
+        #
+        if [ "${POST_PROMPT_COMMAND+set}" != set ]; then
+            POST_PROMPT_COMMAND=
+        fi
+        #
+        # shellcheck disable=SC3030 # Yash supports arrays in normal mode.
+        POST_PROMPT_COMMAND=("$POST_PROMPT_COMMAND" '_uh_timer_start')
+        # shellcheck disable=SC3030 # Yash supports arrays in normal mode.
+        PROMPT_COMMAND=('_uh_timer_stop' "$PROMPT_COMMAND" 'usrhome__yash_title_emit')
+        ;;
+esac
+
+# ----------------------------------------------------------------------------
+# Initialize prompt on shell startup
+if _uh_render_prompt; then
+    USRHOME_YASH_PROMPT_READY=1
+else
+    return 1
+fi
+
+# YASH_PS1 is not the active prompt in POSIXly-correct mode.
+usrhome_yash_prompt_ready() {
+    [ "${USRHOME_YASH_PROMPT_READY-}" = 1 ] || return 1
+    case "$(set +o)" in
+        *"set -o posixly-correct"*|*"set -o posixlycorrect"*) return 1 ;;
+    esac
+    return 0
+}
+
+# ----------------------------------------------------------------------------
+#  Local Variables:
+#  sh-shell: sh
+#  End:

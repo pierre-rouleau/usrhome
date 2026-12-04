@@ -4,7 +4,7 @@
 # Purpose   : Add USRHOME directories to PATH.
 # Created   : Saturday, March 30 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-26 11:32:03 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 10:42:37 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -277,7 +277,7 @@ if [ -z "$USRHOME__IN_LOGIN" ] || [ "$USRHOME_CONFIG_AT_LOGIN" = "1" ]; then
     #
     if [ "$USRHOME_USE_PIKE" = "1" ]; then
         if command -v pike > /dev/null 2>&1; then
-            printf ". With %s\n" "$(pike --version 2>&1 | head -1)"
+            usrhome_printf ". With %s\n" "$(pike --version 2>&1 | head -1)"
         else
             usrhome_print_error "USRHOME_USE_PIKE is set to 1 but pike is not found!  Please install Pike!"
             USRHOME_USE_PIKE=0

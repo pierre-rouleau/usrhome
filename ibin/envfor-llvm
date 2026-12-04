@@ -4,7 +4,7 @@
 # Purpose   : Activate LLVM tools in the current shell.
 # Created   : Tuesday, December 23 2025.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-17 11:32:44 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 12:00:17 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -101,13 +101,13 @@ if [ -z "$USRHOME_USING_LLVM" ]; then
     USRHOME_USING_LLVM="$PATH"
     export USRHOME_USING_LLVM
 
-    printf -- '- Using LLVM %s tool chain in this shell.\n' "$("$(brew --prefix llvm)/bin/clang-tidy" --version | head -n 1)"
-    printf -- '  Updated: PATH, CPPFLAGS, LDFLAGS, LIB, MANPATH.\n'
+    usrhome_printf '- Using LLVM %s tool chain in this shell.\n' "$("$(brew --prefix llvm)/bin/clang-tidy" --version | head -n 1)"
+    usrhome_printf '  Updated: PATH, CPPFLAGS, LDFLAGS, LIB, MANPATH.\n'
     if [ "${verbose}" = "true" ]; then
-        printf -- "\n- PATH is now:\n"
-        showpath -n
-        printf -- "\n- And MANPATH is:\n"
-        showpath -n MAN
+        usrhome_printf "\n- PATH is now:\n"
+        showpath -n      | usrhome_stdout_filter
+        usrhome_printf "\n- And MANPATH is:\n"
+        showpath -n MAN  | usrhome_stdout_filter
     fi
 else
     usrhome_printf_warning 'use-llvm: LLVM is already set up for this shell!

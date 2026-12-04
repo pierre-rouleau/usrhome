@@ -4,7 +4,7 @@
 # Purpose   : Print information about current shell.
 # Created   : Friday, November 27 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-27 15:05:15 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 11:50:34 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -129,7 +129,7 @@ explain_flags() {
       esac
     fi
 
-    printf -- '  -%s : %s\n' "$_c" "$_desc"
+    usrhome_printf '  -%s : %s\n' "$_c" "$_desc"
   done
 }
 
@@ -162,7 +162,7 @@ case "$parent_cmd" in
         shell_path="?Unknown?"
         ;;
 esac
-printf -- "\
+usrhome_printf "\
 \$USRHOME_SHELL: %s,
  \$0            : %s (%s),
  Shell PID     : \$\$: %s,

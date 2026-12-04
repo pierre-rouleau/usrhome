@@ -1,6 +1,6 @@
-==================================================================================
-USRHOME -- Clonable/Portable Multi-Shell Configuration & Tool-Box for Bash/Ksh/Zsh
-==================================================================================
+=======================================================================
+USRHOME -- Clonable/Portable Multi-POSIX Shell Configuration & Tool-Box
+=======================================================================
 
 .. image:: https://img.shields.io/:License-gpl3-blue.svg
    :alt: License
@@ -43,12 +43,12 @@ USRHOME -- Clonable/Portable Multi-Shell Configuration & Tool-Box for Bash/Ksh/Z
 Introduction
 ============
 
-USRHOME provides shell configuration and command-line tools for Bash, Ksh
-[#ksh_note] and Zsh (the `Z Shell`_).
-It helps you create a consistent development environment across macOS
-and Linux systems.  It will soon also support BSD systems.
+USRHOME helps create a consistent development environment across
+Linux and macOS systems.  Support for BSD is under development.
 
-
+- **Supports POSIX Compliant Shells:** Bash, Zsh (the `Z Shell`_), Korn
+  shells (ksh93, ksh88, mksh, pdksh, oksh) [#ksh_note]_ and
+  several minimal POSIX shells: ash, dash, yash.
 - **Switch shells as needed:** Use the login shell imposed by your OS.
   Then start Bash from Zsh or Zsh from Bash without changing your login
   shell. Exit the nested shell to return to the previous one.
@@ -814,10 +814,22 @@ USRHOME scripts send warning and error information, including related details,
 to standard error (stderr). They send requested results and help to standard
 output (stdout).
 
-When printing is permitted, `usrhome_printf`_ can write to stdout even when
-stdout is redirected to a pipe or file.
+The function printing to stdout (when USRHOME printing is allowed) is:
 
-The stderr functions are:
+- `usrhome_printf`_
+
+The function that reads from the stdin and forwards it to stdout when USRHOME
+printing is allowed and does not forward it otherwise is:
+
+- `usrhome_stdout_filter`_
+
+The function that reads from the stdin and forwards it to stderr when USRHOME
+printing is allowed and does not forward it otherwise is:
+
+- `usrhome_stderr_filter`_
+
+
+The functions printing to stderr (when USRHOME printing is allowed) are:
 
 - `usrhome_printf_stderr`_
 - `usrhome_printf_warning`_
@@ -890,6 +902,43 @@ This is separate from the ``TERM=dumb`` and unattended-session policy. In
 particular, changing a result to direct printf would bypass the current
 helper’s suppression policy so using the USRHOME print and printf functions is
 recommended.
+
+**Print Code Guideline**
+
+USRHOME code:
+
+- Never uses echo to print a message on stdout, stderr or inside a file.
+- Uses the ``printf`` function to print information expected by interactive users, such as:
+
+  - In the early stages of USRHOME startup scripts when USRHOME_DIR
+    environment variable has not yet been defined.
+  - Inside the ``usrcfg/setfor-all-config.sh`` file, which is sourced *before*
+    the file defining the USRHOME functions is sourced.
+  - Inside the following portions of interactive scripts that should only be
+    invoked interactively:
+
+    - inside the ``print_usage`` functions,
+    - inside prompting functions,
+    - inside some status reporting code that is activated with an explicit
+      ``--verbose`` flag,
+    - inside USRHOME unit test code (activated by ``USRHOME__TEST`` set).
+
+- Uses ``usrhome_print`` and ``usrhome_printf`` functions everywhere else; in
+  the code that could be executed inside a startup script and would report
+  status information, whether positive, warning or error information.
+- In places where some output is generated to stdout by other commands,
+  and text output for interactive user consumption, the
+  code should pipe the output to the ``usrhome_stdout_filter`` function to
+  forward the text to stdout only when USRHOME allows it.
+- In places where some output is generated to stderr by other commands, the
+  code should pipe the output to the ``usrhome_stderr_filter`` function which
+  will forward the text to stderr only when USRHOME allows it.
+
+Note that in a script the help and prompt code will therefore use ``printf``
+but any status printing should be done with the ``usrhome_print`` and
+``usrhome_printf`` functions.  This way the USRHOME startup scripts used in
+shells invoked where USRHOME printing is not allowed will have a minimal print
+output to increase startup time and prevent problems with Emacs Tramp access.
 
 .. ---------------------------------------------------------------------------
 
@@ -1129,6 +1178,28 @@ USRHOME Command Name               Description
                                      of strings, therefore you cannot use it elsewhere in the
                                      list!
                                    - This is an alias to `prepend_to_path`_.
+
+`manpath-extend`_ [-h|--help]      Extends MANPATH: add system directories, others if requested.
+
+                                   - Usage:  ``manpath-extend -h|--help``
+
+                                     Print this help information.
+
+                                   - Usage:  ``manpath-extend``
+
+                                     Extend MANPATH to explicitly include the directories it would have
+                                     if MANPATH was set to ":"; the system MAN directories.
+                                     It also:
+
+                                     - prepend any directory identified in MANPATH_EXTRA_BEFORE to MANPATH,
+                                     - append  any directory identified by MANPATH_EXTRA_AFTER to MANPATH.
+
+                                     Making all directories explicit inside the MANPATH environment variable
+                                     helps several programs that use it to extend man capabilities such as
+                                     Emacs.
+
+                                   The command is an alias to a shell function
+                                   that sources the file `ibin/do-extend-manpath`_.
 
 `showpath`_ [-n] [varname][PATH]   Print the value of PATH, MANPATH or LIBPATH, or any PATH
                                    specific environment variable placing each directory
@@ -2664,31 +2735,49 @@ Local variables in USRHOME shell functions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Some, but not all POSIX shells supports the **local** keyword.
-Therefore USRHOME code does not use it.  Instead it declares functions
-variables in the global scope, uses the ``_uh_`` prefix and **unset** the
-variable before returning from the function.
+Therefore USRHOME code does not use it.
+
+- Try to avoid the use of variables if possible.
+- If a variable is needed, use a variable name with the following format:
+
+  1) One of the following prefixes:
+
+     - ``_uh_``
+     - ``_usrhome_``
+
+  2) A scope identifier, normally an abbreviation representing the enclosing
+     function to prevent clash with other functions that may be used in the
+     same call stack,
+
+  3) the intent name describing the purpose of the variable.
+
+The function code must **unset** each variable used on every return path.
+
+Also remember that these variables have global scope!  Therefore a re-entrant
+or recursive function must use them with care: preserving their previous value
+and restoring their previous value on return.
 
 For example:
 
+
 .. code:: sh
 
-           _usrhome_add_path() {
-               _uh_dir="$1"
-               case ":${PATH}:" in
-                   *:"${_uh_dir}":*) ;;
-                   *) PATH="${_uh_dir}${PATH:+:${PATH}}" ;;
-               esac
-               unset _uh_dir
-           }
+          usrhome_some_function () {
+             _uh_sf_count=0
+             ....
+             unset _uh_sf_count
+          }
+
+
 
 Also note that the code should place the opening brace on the same line as the
-function name to be 100% POSIX compliant.  Placing the opening brace on the
-next line is valid in modern POSIX shells (dash, ksh93, bash, zsh), though
-historically failed in some very old SVR2/SVR3 Bourne shells and looks unusual
-in shell linters (shellcheck prefers same-line).
+function name to also support some old shells that did not accept the opening
+brace on the same line.  Placing the opening brace on the next line is valid
+in all POSIX-compliant shells (dash, ksh93, bash, zsh), though historically
+failed in some very old SVR2/SVR3 Bourne shells and looks unusual in shell
+linters (shellcheck prefers same-line).
 
-**NOTE:**  USRHOME current code does not fully comply with this rule and will
-be updated soon to comply with it.
+**NOTE:**  USRHOME current code does not fully comply with this rule yet.
 
 .. ---------------------------------------------------------------------------
 
@@ -4195,7 +4284,8 @@ Thanks!
 .. _to ibin/envfor-diff:                  ibin/setfor-alias#L955
 .. _append-to-path:                       ibin/setfor-alias#L956
 .. _prepend-to-path:                      ibin/setfor-alias#L957
-.. _to ibin/envfor-mk-diffo:              ibin/setfor-alias#L972
+.. _manpath-extend:                       ibin/setfor-alias#L1048
+.. _to ibin/envfor-mk-diffo:              ibin/setfor-alias#L1059
 .. _append_to_path:                       ibin/setfor-path#L40
 .. _prepend_to_path:                      ibin/setfor-path#L88
 .. _Dired:      https://pierre-rouleau.github.io/pel/pel-table-based-documentation1/mode-dired.pdf
@@ -4207,12 +4297,14 @@ Thanks!
 .. _bin/usrhome-env:  bin/usrhome-env
 .. _usrhome-switch-path:  ibin/setfor-path#L201
 .. _sanitize-path: ibin/xtra/sanitize-path-posix.sh
-.. _usrhome_printf:                       ibin/xtra/print-utilities.sh#L81
-.. _usrhome_printf_stderr:                ibin/xtra/print-utilities.sh#L94
-.. _usrhome_printf_warning:               ibin/xtra/print-utilities.sh#L107
-.. _usrhome_printf_error:                 ibin/xtra/print-utilities.sh#L126
-.. _usrhome_print_error:                  ibin/xtra/print-utilities.sh#L146
-.. _usrhome_print_warning:                ibin/xtra/print-utilities.sh#L162
+.. _usrhome_stdout_filter:                ibin/xtra/print-utilities.sh#L91
+.. _usrhome_stderr_filter:                ibin/xtra/print-utilities.sh#L100
+.. _usrhome_printf:                       ibin/xtra/print-utilities.sh#L111
+.. _usrhome_printf_stderr:                ibin/xtra/print-utilities.sh#L123
+.. _usrhome_printf_warning:               ibin/xtra/print-utilities.sh#L135
+.. _usrhome_printf_error:                 ibin/xtra/print-utilities.sh#L153
+.. _usrhome_print_error:                  ibin/xtra/print-utilities.sh#L172
+.. _usrhome_print_warning:                ibin/xtra/print-utilities.sh#L187
 .. _Navigating efficiently with CDPATH: https://hashrocket.com/blog/posts/navigating-efficiently-with-cdpath
 .. _Linux command line navigation tips/tricks 3 - the CDPATH environment variable: https://www.howtoforge.com/tutorial/linux-command-line-tips-tricks-part-3-cdpath/
 .. _Bash cd:                               https://www.gnu.org/software/bash/manual/bash.html#index-cd
@@ -4221,6 +4313,8 @@ Thanks!
 .. _Using the Emacs stand-alone processes, daemon and clients: https://github.com/pierre-rouleau/pel/blob/master/doc/emacs-daemon.rst.txt
 .. _ibin/do-info-shell:                   ibin/do-info-shell
 .. _kshrc.ksh:                            dot/kshrc.ksh
+.. _ibin/do-extend-manpath:               ibin/do-extend-manpath
+
 
 .. ---------------------------------------------------------------------------
 
