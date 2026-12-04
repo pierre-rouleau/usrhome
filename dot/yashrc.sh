@@ -4,7 +4,7 @@
 # Purpose   : USRHOME interactive startup file for Yash (~/.shrc)
 # Created   : Wednesday, December  2 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-03 16:56:09 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 09:58:36 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -173,17 +173,6 @@ if [ -n "${USRHOME_PROMPT_MODEL:-}" ] && [ -r "$USRHOME_DIR/ibin/setfor-yash-pro
     # shellcheck source=../ibin/setfor-yash-prompt
     . "$USRHOME_DIR/ibin/setfor-yash-prompt"
 fi
-
-# ----------------------------------------------------------------------------
-# 12 - Temporary defaults for code not yet implemented
-# ----------------------------------------------------
-
-# [:todo 2026-12-03, by Pierre Rouleau: remove all this and write the correct implementation]
-
-# Does nothing
-set_title() {
-    :
-}
 
 # ----------------------------------------------------------------------------
 # Local Variables:

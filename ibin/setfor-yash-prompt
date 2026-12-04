@@ -4,7 +4,7 @@
 # Purpose   : Set PROMPT mechanism for the yash shell.
 # Created   : Wednesday, December  2 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-03 16:09:21 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-04 09:58:13 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -191,6 +191,91 @@ cd() {
     command cd "$@" && _uh_render_prompt
 }
 
+
+# ----------------------------------------------------------------------------
+# - Define yash specific set_title and PROMPT_COMMAND
+# ---------------------------------------------------
+#
+# The yash shell does not support the HOSTNAME environment variable.
+
+if usrhome__yash_title_host=$(uname -n 2>/dev/null); then
+    usrhome__yash_title_host=${usrhome__yash_title_host%%.*}
+else
+    usrhome__yash_title_host=
+fi
+
+if [ -z "$usrhome__yash_title_host" ]; then
+    usrhome__yash_title_host='?'
+fi
+
+usrhome__yash_title_emit() {
+    # Do not send terminal controls to Emacs, dumb terminals, or files.
+    [ -z "${INSIDE_EMACS-}" ]   || return 0
+    [ "${TERM:-dumb}" != dumb ] || return 0
+    [ -t 2 ] || return 0
+
+    printf '\033]2;%s\007' "$(
+        printf '%s (yash: %s:%s)' \
+            "${title_text-}" "${usrhome__yash_title_host:-?}" "${PWD-?}"
+    )" >&2
+}
+
+set_title() {
+    case $- in
+        *i*) ;;
+        *) return 0 ;;
+    esac
+
+    title_text=$*
+    USRHOME_TITLE=$title_text
+    export USRHOME_TITLE
+
+    # Update immediately, including before a long-running command.
+    usrhome__yash_title_emit
+}
+
+# Preserve an inherited title until user configuration changes it.
+set_title "${USRHOME_TITLE-}"
+
+# ----------------------------------------------------------------------------
+# Install the prompt hook
+# -----------------------
+
+case "$(set +o)" in
+    *"set -o posixly-correct"*)
+        # yash runs in POSIX mode: PROMPT_COMMAND is not available.
+        #shellcheck disable=SC2016 # matching the expression non-expanded
+        case ${PS1-} in
+            *'$(usrhome__yash_title_emit)'*) ;;
+            *) PS1='$(usrhome__yash_title_emit)'"${PS1-}" ;;
+        esac
+        ;;
+
+    *)
+        # yash runs in standard yash mode with extensions enabled: PROMPT_COMMAND is available
+        #
+        # The yash shell (unless running in strict-POSIX mode) supports the Bash-like
+        # PROMPT_COMMAND.  That variable holds a command, or an array of commands,
+        # that executes automatically right before the shell displays each primary
+        # prompt (PS1).
+        #
+        # Preserve any prompt commands installed by user configuration.
+        # - first ensure that PROMPT_COMMAND is defined (with a value or the empty string)
+        # - Showing 2 ways of doing this.
+        #   The first one, using the no-op built-in (:) with a parameter expansion,
+        #   is commented out and left for reference.
+        #
+        # : "${PROMPT_COMMAND=}"
+        #
+        if [ "${PROMPT_COMMAND+set}" != set ]; then
+            PROMPT_COMMAND=
+        fi
+        #shellcheck disable=SC3030 # Code uses arrays, but yash extension supports it.
+        PROMPT_COMMAND=("$PROMPT_COMMAND" 'usrhome__yash_title_emit')
+        ;;
+esac
+
+# ----------------------------------------------------------------------------
 # Initialize prompt on shell startup
 _uh_render_prompt
 

@@ -4,7 +4,7 @@
 # Purpose   : Set USRHOME command aliases common to bash and zsh shells.
 # Created   : Friday, April 12 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-03 10:50:47 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-03 17:05:05 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -815,6 +815,34 @@ NOTE:
         }
         alias info-prompt=info__prompt
         ;;
+
+    yash)
+        info__prompt()
+        {
+            if [ "${1-}" = "-q" ]; then
+                printf 'Yash prompt model variables:
+- USRHOME_PROMPT_MODEL         : %s
+- USRHOME_PROMPT_MODEL_OVERRIDE: %s
+' "${USRHOME_PROMPT_MODEL-}" "${USRHOME_PROMPT_MODEL_OVERRIDE-}"
+            else
+                printf 'Yash prompt control variables:
+- YASH_PS1                    : %s
+- YASH_PS1R                   : %s
+- YASH_PS1S                   : %s
+- YASH_PS2                    : %s
+- PS1                         : %s
+- PS1S                        : %s
+- PS2                         : %s
+- USRHOME_PROMPT_MODEL        : %s
+- USRHOME_PROMPT_MODEL_OVERRIDE: %s
+' "${YASH_PS1-}" "${YASH_PS1R-}" "${YASH_PS1S-}" \
+  "${YASH_PS2-}" "${PS1-}" "${PS1S-}" "${PS2-}" \
+  "${USRHOME_PROMPT_MODEL-}" "${USRHOME_PROMPT_MODEL_OVERRIDE-}"
+            fi
+        }
+        alias info-prompt=info__prompt
+        ;;
+
     *)
         ;;
 esac
