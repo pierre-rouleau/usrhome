@@ -8,3 +8,10 @@ bin/files-in	test/test-bin-more-utilities.sh
 bin/echo-grep	test/test-bin-more-utilities.sh
 bin/find-py	test/test-bin-more-utilities.sh
 bin/find-perl	test/test-bin-more-utilities.sh
+bin/shell-age	test/test-bin-named-utilities.sh
+bin/show-binutils	test/test-bin-named-utilities.sh
+bin/show-perl-inc	test/test-bin-named-utilities.sh
+bin/ssh-agent-isit-running	test/test-bin-named-utilities.sh
+bin/usrhome-env	test/test-bin-named-utilities.sh
+bin/withh-ls	test/test-bin-named-utilities.sh
+bin/withh-rpm	test/test-bin-named-utilities.sh

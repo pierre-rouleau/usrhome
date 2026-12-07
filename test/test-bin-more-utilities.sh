@@ -4,7 +4,7 @@
 # Purpose   : Test more USRHOME utilities.
 # Created   : Monday, December  7 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-07 15:08:36 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-07 15:42:40 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -133,22 +133,29 @@ grep -F 'Too many arguments passed to echo-grep' "$work/error" >/dev/null
 
 # ----------------------------------------------------------------------------
 # find-py: include Python extensions and exclude unrelated files.
+printf "Testing find-py ===================================\n"
+
 mkdir -p "$work/python tree"
-: > "$work/python tree/one.py"
-: > "$work/python tree/two.pyw"
-: > "$work/python tree/ignore.txt"
-run_expect 0 "$USRHOME_DIR/bin/find-py" "$work/python tree"
+python_tree=$(cd -P "$work/python tree" && pwd -P) || exit 1
+
+: > "$python_tree/one.py"
+: > "$python_tree/two.pyw"
+: > "$python_tree/ignore.txt"
+
+run_expect 0 "$USRHOME_DIR/bin/find-py" "$python_tree"
 sort "$work/actual" > "$work/sorted"
-printf '%s\n' "$work/python tree/one.py" \
-    "$work/python tree/two.pyw" > "$work/expected"
+printf '%s\n' "$python_tree/one.py" \
+    "$python_tree/two.pyw" > "$work/expected"
 cmp "$work/expected" "$work/sorted"
 [ ! -s "$work/error" ]
+
 
 run_expect 1 "$USRHOME_DIR/bin/find-py" '   '
 [ ! -s "$work/actual" ]
 grep -F 'Directory name is missing, empty, or whitespace-only.' "$work/error" >/dev/null
 
 printf '%s\n' 'PASS: utility tests'
+printf "Testing find-py ==========END======================\n"
 
 # ----------------------------------------------------------------------------
 # find-perl: reject an invalid directory and incompatible arguments.
