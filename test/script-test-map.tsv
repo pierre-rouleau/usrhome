@@ -1,0 +1,5 @@
+ibin/xtra/sanitize-path-posix.sh	test/test-sanitize-path.sh
+bin/find-dir	test/test-bin-find-dir.sh
+bin/print-if-exists	test/test-bin-find-dir.sh
+bin/find-executable	test/test-bin-find-executable.sh
+bin/lint-sh	test/test-lint-sh.sh
