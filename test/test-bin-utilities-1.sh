@@ -4,7 +4,7 @@
 # Purpose   : Test USRHOME bin utilities.
 # Created   : Monday, December  7 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-07 15:15:41 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-07 17:03:55 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -48,7 +48,25 @@ export TERM LC_ALL
 unset USRHOME__PRINT_UTILITIES_SOURCED
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/usrhome-named-utils.XXXXXX")
-trap 'rm -rf "$work"' 0
+
+cleanup() {
+    cleanup_exit=$?
+    if [ "$cleanup_exit" -ne 0 ]; then
+        printf 'Last tested command: %s\n' "${test_command-<none>}" >&2
+        if [ -s "$work/actual" ]; then
+            printf '%s\n' '--- Last captured stdout ---' >&2
+            cat "$work/actual" >&2 || :
+        fi
+        if [ -s "$work/error" ]; then
+            printf '%s\n' '--- Last captured stderr ---' >&2
+            cat "$work/error" >&2 || :
+        fi
+    fi
+    rm -rf "$work"
+}
+trap cleanup 0
+
+
 
 HOME="$work/home"
 export HOME
@@ -61,6 +79,7 @@ mkdir "$mockbin"
 run_expect() {
     expected_exit=$1
     shift
+    test_command=$*
 
     if "$@" > "$work/actual" 2> "$work/error"; then
         actual_exit=0
