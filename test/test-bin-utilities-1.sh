@@ -4,7 +4,7 @@
 # Purpose   : Test USRHOME bin utilities.
 # Created   : Monday, December  7 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-07 17:45:25 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-07 18:26:01 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -380,7 +380,7 @@ exit 0
 SH
 
     cat > "$binutils_path/ls" <<'SH'
-#!/bin/sh
+#!/usr/bin/env bash
 printf '%s\n' "$@" > "$MOCK_LS_ARGS"
 printf 'metadata for %s\n' "$2"
 SH
