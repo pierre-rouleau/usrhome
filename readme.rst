@@ -6,21 +6,21 @@ USRHOME -- Clonable/Portable Multi-POSIX Shell Configuration & Tool-Box
    :alt: License
    :target: https://www.gnu.org/licenses/gpl-3.0.html
 
-.. image:: https://img.shields.io/badge/State-Stable,_Supports_Bash_&_Z_Shell-green
+.. image:: https://img.shields.io/badge/State-Stable,_Supports_Bash,_zsh,_yash,_Korn-green
    :alt: Version
    :target: #shell-support-and-portability
 
-.. image:: https://img.shields.io/badge/Supports-macOS,_Kali_Linux,_zsh_as_main_or_subshell-green
-   :target: https://raw.githubusercontent.com/pierre-rouleau/pel/master/doc/pdf/lang/zsh.pdf
+.. image:: https://img.shields.io/badge/Supports-macOS-green
+   :target: #using-usrhome-in-macOS
 
-.. image:: https://img.shields.io/badge/Supports-macOS,_Kali_Linux,_Ubuntu_Linux,_Rocky_Linux_Bash_as_main_or_subshell-green
+.. image:: https://img.shields.io/badge/Supports_Kali_Linux,_Ubuntu_Linux,_Rocky_Linux-green
+   :target: #install-usrhome---how-to-set-it-up
+
+.. image:: https://img.shields.io/badge/Installer_tested_on-macOS,_Kali-green
    :target: #using-usrhome-on-kali-linux
 
-.. image:: https://img.shields.io/badge/Installer_tested_on-macOS,_Kali_zsh-green
-   :target: #install-usrhome---how-to-set-it-up
-
-.. image:: https://img.shields.io/badge/Installer_tested_on-Ubuntu_Linux,_Rocky_Linux_Bash-green
-   :target: #install-usrhome---how-to-set-it-up
+.. image:: https://img.shields.io/badge/Installer_tested_on-macOS,_Rocky,_Ubuntu-green
+   :target: #using-usrhome-on-rocky-linux
 
 .. image:: https://github.com/pierre-rouleau/usrhome/actions/workflows/lint-sh.yml/badge.svg
    :alt: Shell lint status
@@ -46,12 +46,13 @@ Introduction
 USRHOME helps create a consistent development environment across
 Linux and macOS systems.  Support for BSD is under development.
 
-- **Supports POSIX Compliant Shells:** Bash, Zsh (the `Z Shell`_), Korn
-  shells (ksh93, ksh88, mksh, pdksh, oksh) [#ksh_note]_ and
-  several minimal POSIX shells: ash, dash, yash.
+- **Supports POSIX Compliant Shells:** `Bash`_, Zsh (the `Z Shell`_),
+  `Korn shells`_ (ksh93, ksh88, mksh, pdksh, `oksh`_) [#ksh_note]_ and
+  several minimal POSIX shells: `ash`_, `dash`_, `yash`_.
 - **Switch shells as needed:** Use the login shell imposed by your OS.
-  Then start Bash from Zsh or Zsh from Bash without changing your login
-  shell. Exit the nested shell to return to the previous one.
+  Then start Bash, Zsh, any Korn shell, yash, dash or ash and retain your
+  USRHOME controlled configuration across these shells and the ability to
+  execute the USRHOME commands. Exit the nested shell to return to the previous one.
 - **Use pre-configured prompts:**  Use one of the `pre-configured shell prompts`_
   for Bash and Zsh.  Each prompt shows useful information in different ways
   with or without coloring.  Change your prompt dynamically.
@@ -4314,6 +4315,12 @@ Thanks!
 .. _ibin/do-info-shell:                   ibin/do-info-shell
 .. _kshrc.ksh:                            dot/kshrc.ksh
 .. _ibin/do-extend-manpath:               ibin/do-extend-manpath
+.. _yash: https://magicant.github.io/yash/
+.. _dash: https://en.wikipedia.org/wiki/Almquist_shell#Dash
+.. _ash: https://en.wikipedia.org/wiki/Almquist_shell
+.. _oksh: https://github.com/ibara/oksh
+.. _Korn shells: https://en.wikipedia.org/wiki/KornShell
+.. _Bash: https://en.wikipedia.org/wiki/Bash_(Unix_shell)
 
 
 .. ---------------------------------------------------------------------------
