@@ -5,3 +5,6 @@ bin/find-executable	test/test-bin-find-executable.sh
 bin/lint-sh	test/test-lint-sh.sh
 bin/showpath	test/test-bin-more-utilities.sh
 bin/files-in	test/test-bin-more-utilities.sh
+bin/echo-grep	test/test-bin-more-utilities.sh
+bin/find-py	test/test-bin-more-utilities.sh
+bin/find-perl	test/test-bin-more-utilities.sh

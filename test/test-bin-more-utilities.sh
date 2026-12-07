@@ -4,7 +4,7 @@
 # Purpose   : Test more USRHOME utilities.
 # Created   : Monday, December  7 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-07 12:45:10 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-07 15:08:36 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -54,6 +54,7 @@ run_expect() {
     fi
 }
 
+# ----------------------------------------------------------------------------
 # showpath: preserve spaces and print each component.
 USRHOME_TEST_PATH='/one:/path with spaces'
 export USRHOME_TEST_PATH
@@ -92,6 +93,7 @@ run_expect 1 "$USRHOME_DIR/bin/showpath" 'invalid-name'
 [ ! -s "$work/actual" ]
 grep -F 'Invalid environment variable name' "$work/error" >/dev/null
 
+# ----------------------------------------------------------------------------
 # files-in: include files, directories, and symbolic links, but not the root.
 mkdir -p 'tree/sub'
 : > 'tree/sub/some file'
@@ -111,5 +113,103 @@ run_expect 1 "$USRHOME_DIR/bin/files-in" tree unexpected
 grep -F 'unexpected argument' "$work/error" >/dev/null
 
 printf '%s\n' 'PASS: showpath and files-in tests'
+
+# ----------------------------------------------------------------------------
+# echo-grep: matching and non-matching input.
+printf '%s\n' 'first line' 'needle here' > "$work/search file.txt"
+run_expect 0 "$USRHOME_DIR/bin/echo-grep" needle "$work/search file.txt"
+printf '%s\n' "---- INSIDE: $work/search file.txt :" '2:needle here' > "$work/expected"
+cmp "$work/expected" "$work/actual"
+[ ! -s "$work/error" ]
+
+run_expect 1 "$USRHOME_DIR/bin/echo-grep" absent "$work/search file.txt"
+printf '%s\n' "---- INSIDE: $work/search file.txt :" > "$work/expected"
+cmp "$work/expected" "$work/actual"
+[ ! -s "$work/error" ]
+
+run_expect 1 "$USRHOME_DIR/bin/echo-grep" one two three
+[ ! -s "$work/actual" ]
+grep -F 'Too many arguments passed to echo-grep' "$work/error" >/dev/null
+
+# ----------------------------------------------------------------------------
+# find-py: include Python extensions and exclude unrelated files.
+mkdir -p "$work/python tree"
+: > "$work/python tree/one.py"
+: > "$work/python tree/two.pyw"
+: > "$work/python tree/ignore.txt"
+run_expect 0 "$USRHOME_DIR/bin/find-py" "$work/python tree"
+sort "$work/actual" > "$work/sorted"
+printf '%s\n' "$work/python tree/one.py" \
+    "$work/python tree/two.pyw" > "$work/expected"
+cmp "$work/expected" "$work/sorted"
+[ ! -s "$work/error" ]
+
+run_expect 1 "$USRHOME_DIR/bin/find-py" '   '
+[ ! -s "$work/actual" ]
+grep -F 'Directory name is missing, empty, or whitespace-only.' "$work/error" >/dev/null
+
+printf '%s\n' 'PASS: utility tests'
+
+# ----------------------------------------------------------------------------
+# find-perl: reject an invalid directory and incompatible arguments.
+run_expect 1 "$USRHOME_DIR/bin/find-perl" "$work/no-such-perl-dir"
+[ ! -s "$work/actual" ]
+grep -F 'find-perl: not a valid directory:' "$work/error" >/dev/null
+
+run_expect 1 "$USRHOME_DIR/bin/find-perl" -P "$work/tree"
+[ ! -s "$work/actual" ]
+grep -F 'find-perl: no extra DIR with --only-system-perl' "$work/error" >/dev/null
+
+run_expect 0 "$USRHOME_DIR/bin/find-perl" --help
+grep -F 'Usage: find-perl -h|--help' "$work/actual" >/dev/null
+[ ! -s "$work/error" ]
+
+printf '%s\n' 'PASS: utility tests'
+
+# ----------------------------------------------------------------------------
+# Test argument forwarding without invoking the host's ls or rpm.
+mockbin="$work/mockbin"
+mkdir "$mockbin"
+for mock_command in ls rpm; do
+    cat > "$mockbin/$mock_command" <<'SH'
+#!/bin/sh
+printf '%s\n' called >> "$MOCK_LOG"
+printf 'arg=<%s>\n' "$@"
+exit "${MOCK_EXIT-0}"
+SH
+    chmod +x "$mockbin/$mock_command"
+done
+
+for utility in withh-ls withh-rpm; do
+    mock_log="$work/$utility.log"
+
+    # With no arguments, the wrapper must not invoke the command.
+    rm -f "$mock_log"
+    run_expect 0 env PATH="$mockbin:$PATH" MOCK_LOG="$mock_log" \
+        "$USRHOME_DIR/bin/$utility"
+    [ ! -s "$work/actual" ]
+    [ ! -s "$work/error" ]
+    [ ! -e "$mock_log" ]
+
+    # The last argument is the header; all arguments reach the command.
+    run_expect 0 env PATH="$mockbin:$PATH" MOCK_LOG="$mock_log" \
+        "$USRHOME_DIR/bin/$utility" -l 'file with spaces'
+    printf '\n%s\n%s\n%s\n' \
+        '-----------: file with spaces' \
+        'arg=<-l>' 'arg=<file with spaces>' > "$work/expected"
+    cmp "$work/expected" "$work/actual"
+    [ ! -s "$work/error" ]
+    printf '%s\n' called > "$work/expected-log"
+    cmp "$work/expected-log" "$mock_log"
+
+    # The wrapper must return the command's failure status.
+    run_expect 7 env PATH="$mockbin:$PATH" MOCK_LOG="$mock_log" \
+        MOCK_EXIT=7 "$USRHOME_DIR/bin/$utility" 'file with spaces'
+    printf '\n%s\n%s\n' \
+        '-----------: file with spaces' \
+        'arg=<file with spaces>' > "$work/expected"
+    cmp "$work/expected" "$work/actual"
+    [ ! -s "$work/error" ]
+done
 
 # ----------------------------------------------------------------------------
