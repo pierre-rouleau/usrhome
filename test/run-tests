@@ -4,7 +4,7 @@
 # Purpose   : Run all tests using specific shells.
 # Created   : Sunday, November  8 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-07 12:03:40 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-07 12:42:35 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -38,7 +38,8 @@ set -- ./test/test-sanitize-path.sh \
        ./test/test-bin-find-dir.sh  \
        ./test/test-bin-find-executable.sh \
        ./test/test-lint-sh.sh \
-       ./test/test-native-utilities.sh
+       ./test/test-native-utilities.sh \
+       ./test/test-bin-more-utilities.sh
 
 for test_file in "$@"; do
     if [ ! -f "$test_file" ] || [ ! -r "$test_file" ]; then

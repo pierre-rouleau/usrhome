@@ -3,3 +3,5 @@ bin/find-dir	test/test-bin-find-dir.sh
 bin/print-if-exists	test/test-bin-find-dir.sh
 bin/find-executable	test/test-bin-find-executable.sh
 bin/lint-sh	test/test-lint-sh.sh
+bin/showpath	test/test-bin-more-utilities.sh
+bin/files-in	test/test-bin-more-utilities.sh
