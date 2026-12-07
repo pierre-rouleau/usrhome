@@ -1,10 +1,10 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # SH FILE: test-bin-utilities-1.sh
 #
 # Purpose   : Test USRHOME bin utilities.
 # Created   : Monday, December  7 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-07 17:03:55 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-07 17:45:25 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
