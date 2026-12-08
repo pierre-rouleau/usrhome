@@ -4,7 +4,7 @@
 # Purpose   : Define usrhome printing functions.
 # Created   : Monday, November  9 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-04 17:15:49 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 10:32:14 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -59,6 +59,8 @@ if [ -n "${USRHOME__PRINT_UTILITIES_SOURCED:-}" ]; then
     return 0
 fi
 USRHOME__PRINT_UTILITIES_SOURCED=1
+
+usrhome_trace_in "\$USRHOME_DIR/ibin/xtra/print-utilities.sh"
 
 # ----------------------------------------------------------------------------
 # Define Printing Functions
@@ -200,6 +202,7 @@ usrhome_print_warning() {
     fi
 }
 
+usrhome_trace_out
 # ----------------------------------------------------------------------------
 # Local Variables:
 # sh-shell: sh

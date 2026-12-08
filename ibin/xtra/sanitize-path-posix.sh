@@ -4,7 +4,7 @@
 # Purpose   : Sanitize PATH-like variable content.  POSIX- Compliant logic.
 # Created   : Sunday, November 08 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-08 10:12:13 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 10:24:17 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -152,6 +152,17 @@
 # Code
 # ----
 #
+
+# 1 - Prevent multiple sourcing of this file
+# ------------------------------------------
+#
+# Guard against double-sourcing within the same shell process
+if [ -n "${USRHOME__SANITIZE_PATH_POSIX_SOURCED:-}" ]; then
+    return 0
+fi
+USRHOME__SANITIZE_PATH_POSIX_SOURCED=1
+
+usrhome_trace_in "\$USRHOME_DIR/ibin/xtra/sanitize-path-posix.sh"
 
 
 if [ -z "${USRHOME_DIR-}" ]; then
@@ -359,6 +370,7 @@ _usrhome_sanitize_path() {
     return 0
 }
 
+usrhome_trace_out
 # ----------------------------------------------------------------------------
 #  Local Variables:
 #  sh-shell: sh

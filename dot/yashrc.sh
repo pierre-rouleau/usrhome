@@ -4,7 +4,7 @@
 # Purpose   : USRHOME interactive startup file for Yash (~/.shrc)
 # Created   : Wednesday, December  2 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-08 08:25:52 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 10:29:35 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -124,14 +124,7 @@ USRHOME_POSIX_EXTENSION_LEVEL=2
 export USRHOME_POSIX_EXTENSION_LEVEL
 
 # ----------------------------------------------------------------------------
-# 5 - Define USRHOME printing functions
-# -------------------------------------
-#
-# shellcheck source=../ibin/xtra/print-utilities.sh
-. "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
-
-# ----------------------------------------------------------------------------
-# 6 - Determine User Shell Configuration
+# 5 - Determine User Shell Configuration
 # --------------------------------------
 #
 # Read user's configuration if it was not already done in $USRHOME_DIR/dot/yash_profile.sh
@@ -162,6 +155,13 @@ if [ -z "$_usrhome_config" ]; then
     fi
 fi
 unset _usrhome_config
+
+# ----------------------------------------------------------------------------
+# 6 - Define USRHOME printing functions
+# -------------------------------------
+#
+# shellcheck source=../ibin/xtra/print-utilities.sh
+. "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
 
 # ----------------------------------------------------------------------------
 # 7 - Configure PATH
