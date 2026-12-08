@@ -481,6 +481,26 @@ content inside the corresponding files inside the usrcfg directory.
 You can also take a look at the other example files located in the `usrhome/template`_
 directory and use ideas from there.
 
+
+Complete USRHOME Installation in macOS
+--------------------------------------
+
+Complete USRHOME installation for macOS Z shell
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Complete USRHOME installation for macOS Bash
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Complete USRHOME installation for macOS Korn Shell
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Complete USRHOME installation for macOS Yash
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+Complete USRHOME Installation in Linux
+--------------------------------------
+
 .. ---------------------------------------------------------------------------
 
 
