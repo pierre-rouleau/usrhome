@@ -4,7 +4,7 @@
 # Purpose   : Sanitize PATH-like variable content.  POSIX- Compliant logic.
 # Created   : Sunday, November 08 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-08 10:24:17 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 10:54:49 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -153,6 +153,19 @@
 # ----
 #
 
+case "$(type -- "usrhome_trace_in" 2>/dev/null)" in
+    *" is a shell function"* | *" is a function"*) ;;
+    *)
+        # Prevent tracing to cause problem if functions are not defined
+        usrhome_trace_in() {
+            :
+        }
+        usrhome_trace_out() {
+            :
+        }
+        ;;
+esac
+
 # 1 - Prevent multiple sourcing of this file
 # ------------------------------------------
 #
@@ -161,9 +174,6 @@ if [ -n "${USRHOME__SANITIZE_PATH_POSIX_SOURCED:-}" ]; then
     return 0
 fi
 USRHOME__SANITIZE_PATH_POSIX_SOURCED=1
-
-usrhome_trace_in "\$USRHOME_DIR/ibin/xtra/sanitize-path-posix.sh"
-
 
 if [ -z "${USRHOME_DIR-}" ]; then
     # [:todo 2026-12-08, by Pierre Rouleau: Improve this work-around.]
@@ -183,6 +193,8 @@ if [ -z "${USRHOME_DIR-}" ]; then
         printf -- "$@" >&2
     }
 else
+
+    usrhome_trace_in "\$USRHOME_DIR/ibin/xtra/sanitize-path-posix.sh"
     # shellcheck source=./print-utilities.sh
     . "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
 fi
