@@ -6,7 +6,7 @@ POSIX Shell Types
 :Project:
 :Created:  Sunday, November 29 2026.
 :Author:  Pierre Rouleau <prouleau001@gmail.com>
-:Modified: 2026-12-08 12:06:53 EST, updated by Pierre Rouleau.
+:Modified: 2026-12-08 12:30:00 EST, updated by Pierre Rouleau.
 :Copyright: © 2026, Pierre Rouleau
 
 
@@ -115,16 +115,17 @@ use specific file chains based on these combinations:
                 On exit: ``~/.bash_logout``,
                 ``/etc/bash.bash_logout)``
 
-. **zsh**       1) ``/etc/zshenv``                                   1) ``/etc/zshenv``                        1) ``/etc/zshenv``
-                2) ``~/.zshenv``                                     2) ``~/.zshenv``                          2) ``~/.zshenv``
-                3) ``/etc/zprofile``                                 3) ``/etc/zshrc``
-                4) ``~/.zprofile``                                   4) ``~/.zshrc``
-                5) ``/etc/zshrc`` *(if interactive)*
-                6) ``~/.zshrc``   *(if interactive)*
+. **zsh**       1) ``/etc/zshenv``                                   1) ``/etc/zshenv``                        - **Login**:
+                2) ``~/.zshenv``                                     2) ``~/.zshenv``
+                3) ``/etc/zprofile``                                 3) ``/etc/zshrc``                           1) ``/etc/zshenv``
+                4) ``~/.zprofile``                                   4) ``~/.zshrc``                             2) ``~/.zshenv``
+                5) ``/etc/zshrc`` *(if interactive)*                                                             3) ``/etc/zlogin``
+                6) ``~/.zshrc``   *(if interactive)*                                                             4) ``~/.zlogin``
                 7) ``/etc/zlogin``
-                8) ``~/.zlogin``
+                8) ``~/.zlogin``                                                                               - **Non-login**:
 
-                On exit: ``~/.zlogout`` and ``/etc/zlogout``
+                On exit: ``~/.zlogout`` and ``/etc/zlogout``                                                     1) ``/etc/zshenv``
+                                                                                                                 2) ``~/.zshenv``
 
 . **dash** /    1) ``/etc/profile``                                  File pointed to by ``$ENV`` *(if set)*    *None*
   **ash**       2) ``~/.profile``
@@ -213,6 +214,46 @@ Yash does not automatically read ``/etc/profile``, ``/etc/yashrc``, or
 exit actions.
 
 See the `Yash invocation documentation <https://magicant.github.io/yash/doc/invoke.html>`_.
+
+.. ---------------------------------------------------------------------------
+
+PATH Setting in Shells
+======================
+
+A shell normally inherits PATH from its parent. System and user startup files can then change it.
+
+The following table shows the usual entry points and the current USRHOME call
+chains. The startup files themselves do not necessarily assign PATH; their
+contents determine whether they change it.
+
+===================  ======================================  ===============================================================
+Shell                Shell startup entry                     USRHOME PATH call
+===================  ======================================  ===============================================================
+Bash                 Login: ~/.bash_profile. Interactive     dot/bash_profile.bash sources dot/bashrc.bash, which
+                     non-login: ~/.bashrc.                   conditionally sources ibin/setfor-path.
+
+Zsh                  Login: ~/.zprofile. Interactive:        dot/zprofile.zsh and dot/zshrc.zsh source ibin/setfor-path; the
+                     ~/.zshrc.                               login guard applies.
+
+Korn family          Login: ~/.profile; interactive: $ENV,   dot/profile.sh sets ENV; dot/kshrc.ksh calls ibin/setfor-path
+                     commonly ~/.kshrc.                      when reached interactively.
+
+Yash                 Login: ~/.yash_profile. Interactive:    dot/yashrc.sh calls ibin/setfor-path. dot/yash_profile.sh does
+                     ~/.yashrc, subject to XDG and mode.     not call it.
+
+ash / dash / posh    Login: ~/.profile. Interactive: $ENV    When detected by dot/profile.sh, it sources
+                     if configured.                          ibin/envfor-posix-shell, then ibin/setfor-path.
+
+sh                   Implementation and mode dependent;      dot/profile.sh returns without USRHOME PATH setup when the
+                     commonly ~/.profile for login.          detected name is sh.
+
+OSH / BusyBox hush   OSH: ~/.config/oil/oshrc for            Both are script test modes. No dedicated startup PATH
+                     interactive use. Hush:                  integration was found.
+                     build-dependent.
+===================  ======================================  ===============================================================
+
+
+
 
 .. ---------------------------------------------------------------------------
 
