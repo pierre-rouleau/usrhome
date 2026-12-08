@@ -4,7 +4,7 @@
 # Purpose   : Add USRHOME directories to PATH.
 # Created   : Saturday, March 30 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-04 10:42:37 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-07 22:32:54 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -136,8 +136,6 @@ prepend_to_path()
 
     unset _usrhome_remainder _usrhome_dir _usrhome_prefix
 }
-
-
 
 # ----------------------------------------------------------------------------
 
