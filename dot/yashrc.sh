@@ -4,7 +4,7 @@
 # Purpose   : USRHOME interactive startup file for Yash (~/.shrc)
 # Created   : Wednesday, December  2 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-04 14:51:19 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 08:25:52 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -124,18 +124,6 @@ USRHOME_POSIX_EXTENSION_LEVEL=2
 export USRHOME_POSIX_EXTENSION_LEVEL
 
 # ----------------------------------------------------------------------------
-# 4 - Check if shell is interactive
-# ---------------------------------
-case "$-" in
-    *i*)
-        SHELL_IS_INTERACTIVE=true
-        ;;
-    *)
-        SHELL_IS_INTERACTIVE=false
-        ;;
-esac
-
-# ----------------------------------------------------------------------------
 # 5 - Define USRHOME printing functions
 # -------------------------------------
 #
@@ -149,17 +137,28 @@ esac
 # Read user's configuration if it was not already done in $USRHOME_DIR/dot/yash_profile.sh
 
 if [ -z "$_usrhome_config" ]; then
+    # shellcheck disable=SC2088 # Don't expand ~
+    _USRHOME_BEFORE_SETFOR_ALL_CONFIG="~/.yashrc   --> \$USRHOME_DIR/dot/yashrc.sh"
     _usrhome_config="$USRHOME_DIR_USRCFG/setfor-all-config.sh"
     if [ -r "$_usrhome_config" ]; then
         # shellcheck disable=SC1090
         . "$_usrhome_config"
     else
-        if [ "$SHELL_IS_INTERACTIVE" = "true" ]; then
-            usrhome_printf_error "Cannot find the user's configuration file!
+    # shellcheck source=../ibin/xtra/print-utilities.sh
+    . "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
+    usrhome_printf_error "Cannot find the user's configuration file!
 \t Expected file: %s
 \t Please write it, use the template example as basis.
-\t The template is: %s\n"  "$_usrhome_config" "$USRHOME_DIR/template/usrcfg/setfor-all-config.sh"
-        fi
+\t The template is: %s
+" "$_usrhome_config" "$USRHOME_DIR/template/usrcfg/setfor-all-config.sh"
+
+    # When usrcfg is not defined, disable any tracing by defining dummy functions.
+    usrhome_trace_in() {
+        :
+    }
+    usrhome_trace_out() {
+        :
+    }
     fi
 fi
 unset _usrhome_config

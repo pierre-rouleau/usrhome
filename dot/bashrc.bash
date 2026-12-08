@@ -5,7 +5,7 @@
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
 # Copyright (C) 2024, 2026 by Pierre Rouleau
 # Created   : Monday, April  8 2024.
-# Time-stamp: <2026-12-01 21:16:06 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 09:08:57 EST, updated by Pierre Rouleau>
 #
 # ----------------------------------------------------------------------------
 # Module Description
@@ -68,19 +68,6 @@ if [ -f /etc/bashrc ]; then
     . /etc/bashrc
 fi
 
-# Topic: Startup: 1.1 - Check if shell is interactive
-# -------------------------------------------------
-# Clear any inherited export attribute before setting the shell-local value.
-unset SHELL_IS_INTERACTIVE
-case "$-" in
-    *i*)
-        SHELL_IS_INTERACTIVE=true
-        ;;
-    *)
-        SHELL_IS_INTERACTIVE=false
-        ;;
-esac
-
 # Topic: Startup: 1.2 - Start ssh-agent if it is not already running
 # ------------------------------------------------------------------
 
@@ -130,52 +117,30 @@ fi
 # --------------------------------------
 #
 # source #1 (shown in diagram: zsh-bash-startup-01.png)
+# shellcheck disable=SC2088 # Don't expand ~
+_USRHOME_BEFORE_SETFOR_ALL_CONFIG="~/.bashrc    --> \$USRHOME_DIR/dot/bashrc.bash"
 usrhome_config="$USRHOME_DIR_USRCFG/setfor-all-config.sh"
 if [ -e "$usrhome_config" ]; then
     # shellcheck disable=SC1090
     . "$usrhome_config"
 else
-    printf -- "\
-***USRHOME WARNING!!*********************************************
-Cannot find the user's configuration file!
- Expected file: %s
- Please write it, use the template example as basis.
- The template is: %s
-
- Proceeding without user-specific configuration.
-  USRHOME specific commands and prompts are available
-  with default settings.
-
- For more information, see
- https://github.com/pierre-rouleau/usrhome/blob/main/readme.rst#the-z-and-bash-shell-startup-dot-files-and-user-configuration
-
-***************************************************************
+    # shellcheck source=../ibin/xtra/print-utilities.sh
+    . "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
+    usrhome_printf_error "Cannot find the user's configuration file!
+\t Expected file: %s
+\t Please write it, use the template example as basis.
+\t The template is: %s
 " "$usrhome_config" "$USRHOME_DIR/template/usrcfg/setfor-all-config.sh"
 
     # When usrcfg is not defined, disable any tracing by defining dummy functions.
-    usrhome_trace_in()
-    {
-        printf -- ""
+    usrhome_trace_in() {
+        :
     }
-
-    usrhome_trace_out()
-    {
-        printf -- ""
+    usrhome_trace_out() {
+        :
     }
 fi
 unset usrhome_config
-
-# 3 - Trace Shell Configuration if required
-# -----------------------------------------
-#
-# This script needs to source user configuration scripts to
-# figure out whether tracing is allowed, it sourced other files
-# that reported nested tracing.  The level must be reset to 1.
-if [ -n "$USRHOME_TRACE_LEVEL" ]; then
-    unset USRHOME_TRACE_LEVEL
-fi
-# shellcheck disable=SC2088
-usrhome_trace_in "~/.bashrc    --> \$USRHOME_DIR/dot/bashrc.bash"
 
 # ----------------------------------------------------------------------------
 # Set shortcut aliases and short functions for Bash shell
@@ -498,40 +463,47 @@ usrhome-select-bash-prompt()
         PROMPT='$ '
         export PROMPT
     else
-        if [ "$SHELL_IS_INTERACTIVE" = "true" ]; then
-            if [ -n "$USRHOME_PROMPT_MODEL_OVERRIDE" ]; then
-                model="$USRHOME_PROMPT_MODEL_OVERRIDE"
-            else
-                model="$USRHOME_PROMPT_MODEL"
-            fi
-            case "$model" in
-                0 )
-                # No prompt identified by USRHOME
-                # It can be set by "$USRHOME_DIR_USRCFG/do-user-bashrc.bash"
-                # which could be the original users ~/.bashrc file.
-                # If that is not set, the default bash prompt is used.
+        case "$-" in
+            *i*)
+                # Shell is interactive; update prompt
+                if [ -n "$USRHOME_PROMPT_MODEL_OVERRIDE" ]; then
+                    model="$USRHOME_PROMPT_MODEL_OVERRIDE"
+                else
+                    model="$USRHOME_PROMPT_MODEL"
+                fi
+                case "$model" in
+                    0 )
+                    # No prompt identified by USRHOME
+                    # It can be set by "$USRHOME_DIR_USRCFG/do-user-bashrc.bash"
+                    # which could be the original users ~/.bashrc file.
+                    # If that is not set, the default bash prompt is used.
+                    ;;
+
+                    1)
+                        PS1=${USRHOME_BASH_PROMPT1}
+                        # shellcheck disable=SC2090
+                        export PS1
+                        ;;
+
+                    3)
+                        PS1=${USRHOME_BASH_PROMPT3}
+                        # shellcheck disable=SC2090
+                        export PS1
+                        ;;
+
+                    2 | *)
+                        # default (also model 2).  Activates that explicitly.
+                        PS1=${USRHOME_BASH_PROMPT2}
+                        # shellcheck disable=SC2090
+                        export PS1
+                        ;;
+                esac
                 ;;
 
-                1)
-                    PS1=${USRHOME_BASH_PROMPT1}
-                    # shellcheck disable=SC2090
-                    export PS1
-                    ;;
-
-                3)
-                    PS1=${USRHOME_BASH_PROMPT3}
-                    # shellcheck disable=SC2090
-                    export PS1
-                    ;;
-
-                2 | *)
-                    # default (also model 2).  Activates that explicitly.
-                    PS1=${USRHOME_BASH_PROMPT2}
-                    # shellcheck disable=SC2090
-                    export PS1
-                    ;;
-            esac
-        fi
+            *)
+                # non-interactive shell: no prompt
+                ;;
+        esac
     fi
     # The first selector call occurs before the title helpers are sourced.
     if declare -F usrhome__bash_title_attach >/dev/null; then
@@ -544,8 +516,6 @@ usrhome-select-bash-prompt
 
 # Cleanup
 unset ec
-
-
 
 # Topic: Title
 # ------------
@@ -564,11 +534,18 @@ set_title ""
 
 if [ "${INSIDE_EMACS/*,/}" = "eat" ] && [ -n "$EAT_SHELL_INTEGRATION_DIR" ]; then
     if [ -d "$EAT_SHELL_INTEGRATION_DIR" ]; then
-        if [ "$SHELL_IS_INTERACTIVE" = "true" ]; then
-            printf -- ".  Activating emacs-eat integration.\n"
-            # shellcheck disable=SC1091
-            . "$EAT_SHELL_INTEGRATION_DIR/bash"
-        fi
+        case "$-" in
+            *i*)
+                # interactive shell
+                printf -- ".  Activating emacs-eat integration.\n"
+                # shellcheck disable=SC1091
+                . "$EAT_SHELL_INTEGRATION_DIR/bash"
+                ;;
+
+            *)
+                # non-interactive shell
+                ;;
+        esac
     fi
 fi
 

@@ -3,7 +3,7 @@
 # Purpose   : Bash ~/.bash_login Configuration File - Sourced in interactive login shell.
 # Created   : Sunday, April  7 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-20 15:33:32 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 08:28:02 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -24,18 +24,6 @@
 #
 # 0 - Check if shell is interactive
 # ---------------------------------
-# Clear any inherited export attribute before setting the shell-local value.
-unset SHELL_IS_INTERACTIVE
-# Used by other sourced scripts.
-# shellcheck disable=SC2034 # SHELL_IS_INTERACTIVE is used.
-case "$-" in
-    *i*)
-        SHELL_IS_INTERACTIVE=true
-        ;;
-    *)
-        SHELL_IS_INTERACTIVE=false
-        ;;
-esac
 
 # Enable printing for a visible interactive session.
 # Non-interactive descendants retain any inherited policy.
@@ -78,6 +66,8 @@ fi
 # 2 - Determine User Shell Configuration
 # --------------------------------------
 #
+# shellcheck disable=SC2088 # Don't expand ~
+_USRHOME_BEFORE_SETFOR_ALL_CONFIG="~/.bash_login   --> \$USRHOME_DIR/dot/bash_login.bash"
 usrhome_config="$USRHOME_DIR_USRCFG/setfor-all-config.sh"
 if [ -e "$usrhome_config" ]; then
     # shellcheck disable=SC1090
@@ -90,21 +80,16 @@ else
 \t Please write it, use the template example as basis.
 \t The template is: %s
 " "$usrhome_config" "$USRHOME_DIR/template/usrcfg/setfor-all-config.sh"
+
+    # When usrcfg is not defined, disable any tracing by defining dummy functions.
+    usrhome_trace_in() {
+        :
+    }
+    usrhome_trace_out() {
+        :
+    }
 fi
 unset usrhome_config
-
-
-# 3 - Trace Shell Configuration if required
-# -----------------------------------------
-#
-# This script needs to source user configuration scripts to
-# figure out whether tracing is allowed, it sourced other files
-# that reported nested tracing.  The level must be reset to 1.
-if [ -n "$USRHOME_TRACE_LEVEL" ]; then
-    unset USRHOME_TRACE_LEVEL
-fi
-# shellcheck disable=SC2088
-usrhome_trace_in "~/.bash_login   --> \$USRHOME_DIR/dot/bash_login.bash"
 
 # ----------------------------------------------------------------------------
 # User-Specific Logic

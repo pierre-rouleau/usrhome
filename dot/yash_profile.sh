@@ -4,7 +4,7 @@
 # Purpose   : USRHOME ~/.yash_profile: login startup for the yash shell.
 # Created   : Wednesday, December  2 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-04 15:34:27 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 08:41:03 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -104,14 +104,6 @@ export USRHOME_POSIX_EXTENSION_LEVEL
 # ----------------------------------------------------------------------------
 # 4 - Check if shell is interactive
 # ---------------------------------
-case "$-" in
-    *i*)
-        SHELL_IS_INTERACTIVE=true
-        ;;
-    *)
-        SHELL_IS_INTERACTIVE=false
-        ;;
-esac
 
 # Enable printing for a visible interactive session.
 # Non-interactive descendants retain any inherited policy.
@@ -143,40 +135,37 @@ USRHOME__IN_LOGIN=1
 # 6 - Determine User Shell Configuration
 # --------------------------------------
 #
+# shellcheck disable=SC2088 # Don't expand ~
+_USRHOME_BEFORE_SETFOR_ALL_CONFIG="~/.yash_profile   --> \$USRHOME_DIR/dot/yash_profile.sh"
 _usrhome_config="$USRHOME_DIR_USRCFG/setfor-all-config.sh"
 if [ -r "$_usrhome_config" ]; then
     # shellcheck disable=SC1090
     . "$_usrhome_config"
 else
-    if [ "$SHELL_IS_INTERACTIVE" = "true" ]; then
-        printf -- "*** USRHOME: Cannot find the user's configuration file!
+    # shellcheck source=../ibin/xtra/print-utilities.sh
+    . "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
+    usrhome_printf_error "Cannot find the user's configuration file!
 \t Expected file: %s
 \t Please write it, use the template example as basis.
-\t The template is: %s\n"  "$_usrhome_config" "$USRHOME_DIR/template/usrcfg/setfor-all-config.sh"
-    fi
+\t The template is: %s
+" "$_usrhome_config" "$USRHOME_DIR/template/usrcfg/setfor-all-config.sh"
+
+    # When usrcfg is not defined, disable any tracing by defining dummy functions.
+    usrhome_trace_in() {
+        :
+    }
+    usrhome_trace_out() {
+        :
+    }
 fi
 # Leave _usrhome_config defined for $USRHOME_DIR/dot/yashrc.sh
 
 # ----------------------------------------------------------------------------
-# 6.1  - Define USRHOME printing functions
+# 7  - Define USRHOME printing functions
 # -------------------------------------
 #
 # shellcheck source=../ibin/xtra/print-utilities.sh
 . "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
-
-# ----------------------------------------------------------------------------
-# 7 - Trace Shell Configuration if required
-# -----------------------------------------
-#
-# This script needs to source user configuration scripts to
-# figure out whether tracing is allowed, it sourced other files
-# that reported nested tracing.  The level must be reset to 1.
-if [ -n "$USRHOME_TRACE_LEVEL" ]; then
-    unset USRHOME_TRACE_LEVEL
-fi
-# shellcheck disable=SC2088
-usrhome_trace_in "~/.yash_profile   --> \$USRHOME_DIR/dot/yash_profile.sh"
-
 
 # ----------------------------------------------------------------------------
 # 8 - Load Yash-specific login user configuration if present

@@ -4,7 +4,7 @@
 # Purpose   : Set basic POSIX shell environment for USRHOME.
 # Created   : Monday, November 30 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-01 17:08:15 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 08:54:16 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -20,8 +20,7 @@
 # be completed by the logic of $USRHOME_DIR/dot/profile.sh :
 #
 # - Setup of: USRHOME_DIR and USRHOME_DIR_USRCFG
-# - Setup of: SHELL_IS_INTERACTIVE, USRHOME_PRINT_ENABLED set to 1 printing is
-#             enabled, otherwise it is unset.
+# - Setup of: USRHOME_PRINT_ENABLED set to 1 printing is enabled, otherwise it is unset.
 # - Setup of: USRHOME_SHELL, usrhome__running_shell and USRHOME_POSIX_EXTENSION_LEVEL
 
 
@@ -45,12 +44,18 @@ if [ -e "$_usrhome_config" ]; then
     # shellcheck disable=SC1090
     . "$_usrhome_config"
 else
-    if [ "$SHELL_IS_INTERACTIVE" = "true" ]; then
-        usrhome_printf_error "Cannot find the user's configuration file!
+    usrhome_printf_error "Cannot find the user's configuration file!
 \t Expected file: %s
 \t Please write it, use the template example as basis.
 \t The template is: %s\n"  "$_usrhome_config" "$USRHOME_DIR/template/usrcfg/setfor-all-config.sh"
-    fi
+
+    # When usrcfg is not defined, disable any tracing by defining dummy functions.
+    usrhome_trace_in() {
+        :
+    }
+    usrhome_trace_out() {
+        :
+    }
 fi
 unset _usrhome_config
 

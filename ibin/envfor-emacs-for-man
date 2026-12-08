@@ -4,7 +4,7 @@
 # Purpose   : Set environment to use Emacs as the man reader.
 # Created   : Wednesday, April 17 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-04 11:10:06 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 08:48:39 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -37,17 +37,6 @@
 # ----
 #
 #
-# 0 - Check if shell is interactive
-# ---------------------------------
-case "$-" in
-    *i*)
-        SHELL_IS_INTERACTIVE=true
-        ;;
-    *)
-        SHELL_IS_INTERACTIVE=false
-        ;;
-esac
-
 
 print_man_usage()
 {
@@ -127,16 +116,14 @@ if [ -n "$1" ]; then
                 usrhome_printf_stderr "\t and possibly modify it to better suit you.\n\n"
             fi
             USRHOME_MAN_MODE="$1"
-            if [ "$SHELL_IS_INTERACTIVE" = "true" ]; then
-                case $1 in
-                    -g)
-                        usrhome_printf "%s Emacs in graphics mode as man reader.\n" "$prefix_msg"
-                        ;;
-                    -G)
-                        usrhome_printf "%s Emacs quickly in graphics mode as man reader.\n" "$prefix_msg"
-                        ;;
-                esac
-            fi
+            case $1 in
+                -g)
+                    usrhome_printf "%s Emacs in graphics mode as man reader.\n" "$prefix_msg"
+                    ;;
+                -G)
+                    usrhome_printf "%s Emacs quickly in graphics mode as man reader.\n" "$prefix_msg"
+                    ;;
+            esac
             ;;
         -s | -S)
             # Requesting to use Emacs client/server mechanism.

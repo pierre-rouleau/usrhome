@@ -4,7 +4,7 @@
 # Purpose   : ~/.profile - Sourced in login shell
 # Created   : Sunday, April  7 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-03 14:03:42 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 08:40:47 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -94,14 +94,6 @@ fi
 # ----------------------------------------------------------------------------
 # 2 - Check if shell is interactive
 # ---------------------------------
-case "$-" in
-    *i*)
-        SHELL_IS_INTERACTIVE=true
-        ;;
-    *)
-        SHELL_IS_INTERACTIVE=false
-        ;;
-esac
 
 # Enable printing for a visible interactive session.
 # Non-interactive descendants retain any inherited policy.

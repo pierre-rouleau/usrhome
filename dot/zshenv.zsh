@@ -5,7 +5,7 @@
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
 # Copyright (C) 2024-2026 by Pierre Rouleau
 # Created   : Monday, March 18 2024.
-# Time-stamp: <2026-12-01 15:55:43 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 08:13:55 EST, updated by Pierre Rouleau>
 #
 # ----------------------------------------------------------------------------
 # Module Description
@@ -125,54 +125,30 @@ fi
 # 2 - Determine User Shell Configuration
 # --------------------------------------
 #
+# shellcheck disable=SC2088 # Don't expand ~
+_USRHOME_BEFORE_SETFOR_ALL_CONFIG="~/.zshenv   --> \$USRHOME_DIR/dot/zshenv.zsh"
 usrhome_config="$USRHOME_DIR_USRCFG/setfor-all-config.sh"
 if [ -e "$usrhome_config" ]; then
     # shellcheck source=../../usrcfg/setfor-all-config.sh
     . "$usrhome_config"
 else
-    printf -- "\
-***USRHOME WARNING!!*********************************************
-Cannot find the user's configuration file!
- Expected file: %s
- Please write it, use the template example as basis.
- The template is: %s
-
- Proceeding without user-specific configuration.
-  USRHOME specific commands and prompts are available
-  with default settings.
-
- For more information, see
- https://github.com/pierre-rouleau/usrhome/blob/main/readme.rst#the-z-and-bash-shell-startup-dot-files-and-user-configuration
-
-***************************************************************
+    # shellcheck source=../ibin/xtra/print-utilities.sh
+    . "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
+    usrhome_printf_error "Cannot find the user's configuration file!
+\t Expected file: %s
+\t Please write it, use the template example as basis.
+\t The template is: %s
 " "$usrhome_config" "$USRHOME_DIR/template/usrcfg/setfor-all-config.sh"
 
     # When usrcfg is not defined, disable any tracing by defining dummy functions.
-    usrhome_trace_in()
-    {
-        printf -- ""
+    usrhome_trace_in() {
+        :
     }
-
-    usrhome_trace_out()
-    {
-        printf -- ""
+    usrhome_trace_out() {
+        :
     }
-
 fi
 unset usrhome_config
-
-# 3 - Trace Shell Configuration if required
-# -----------------------------------------
-#
-# This script needs to source user configuration scripts to
-# figure out whether tracing is allowed, it sourced other files
-# that reported nested tracing.  The level must be reset to 1.
-if [ -n "$USRHOME_TRACE_LEVEL" ]; then
-    unset USRHOME_TRACE_LEVEL
-fi
-
-#shellcheck disable=SC2088 # The tilde does not need to be expanded
-usrhome_trace_in "~/.zshenv   --> \$USRHOME_DIR/dot/zshenv.zsh"
 
 # ----------------------------------------------------------------------------
 # Cleanup

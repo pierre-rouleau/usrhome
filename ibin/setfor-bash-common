@@ -4,7 +4,7 @@
 # Purpose   : Common Bash functions also used by configuration.
 # Created   : Friday, October  4 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-01 22:04:59 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 09:00:17 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -61,51 +61,56 @@ usrhome__bash_title_emit()
 {
     local _ub_screen _ub_host _ub_depth _ub_dir _ub_rendered
 
-    [ "${SHELL_IS_INTERACTIVE-}" = true ] || return 0     # on interactive shells only
-    [ -z "${INSIDE_EMACS-}" ] || return 0                 # never in a shell inside Emacs
-    [ -n "${TERM-}" ] && [ "$TERM" != dumb ] || return 0  # never in a dumb terminal
-    [ -t 2 ] || return 0        # check that stderr is the terminal (needed to update the title)
+    case "$-" in
+        *i*)
+            # Shell is interactive: operation allowed, but...
+            [ -z "${INSIDE_EMACS-}" ] || return 0                 # ... never in a shell inside Emacs
+            [ -n "${TERM-}" ] && [ "$TERM" != dumb ] || return 0  # and never in a dumb terminal
+            [ -t 2 ] || return 0        # check that stderr is the terminal (needed to update the title)
 
-    _ub_screen=${STY-}
-    if [[ $_ub_screen =~ ^(ttys)*[0-9]*\. ]]; then
-        _ub_screen=${_ub_screen#"${BASH_REMATCH[0]}"}
-    fi
+            _ub_screen=${STY-}
+            if [[ $_ub_screen =~ ^(ttys)*[0-9]*\. ]]; then
+                _ub_screen=${_ub_screen#"${BASH_REMATCH[0]}"}
+            fi
 
-    _ub_host=${HOSTNAME-?}
-    _ub_host=${_ub_host%%.*}
-    _ub_depth="L${SHLVL-?}"
-    [ -z "${SSHPASS-}" ] || _ub_depth="${_ub_depth}+"
+            _ub_host=${HOSTNAME-?}
+            _ub_host=${_ub_host%%.*}
+            _ub_depth="L${SHLVL-?}"
+            [ -z "${SSHPASS-}" ] || _ub_depth="${_ub_depth}+"
 
-    _ub_dir=${PWD-?}
-    if [ -n "${HOME-}" ]; then
-        case $_ub_dir in
-            "$HOME")   _ub_dir='~' ;;
-            "$HOME"/*) _ub_dir="~${_ub_dir#"$HOME"}" ;;
-        esac
-    fi
+            _ub_dir=${PWD-?}
+            if [ -n "${HOME-}" ]; then
+                case $_ub_dir in
+                    "$HOME")   _ub_dir='~' ;;
+                    "$HOME"/*) _ub_dir="~${_ub_dir#"$HOME"}" ;;
+                esac
+            fi
 
-    # [:todo 2026-12-01, by Pierre Rouleau: In future, add a USRHOME security
-    #                    control feature where text filtering could be setup
-    #                    to help filter any visual spoofing attempt.]
-    #
-    # Get the test to display as title
-    _ub_rendered=$(
-        printf '%s - %s (Bash %s: %s: %s:%s)' \
-            "$_ub_screen" "${title_text-}" \
-            "${BASH_VERSINFO[0]}.${BASH_VERSINFO[1]}" \
-            "$_ub_depth" "$_ub_host" "$_ub_dir"
-    ) || return 1
+            # [:todo 2026-12-01, by Pierre Rouleau: In future, add a USRHOME security
+            #                    control feature where text filtering could be setup
+            #                    to help filter any visual spoofing attempt.]
+            #
+            # Get the test to display as title
+            _ub_rendered=$(
+                printf '%s - %s (Bash %s: %s: %s:%s)' \
+                       "$_ub_screen" "${title_text-}" \
+                       "${BASH_VERSINFO[0]}.${BASH_VERSINFO[1]}" \
+                       "$_ub_depth" "$_ub_host" "$_ub_dir"
+                        ) || return 1
 
+            # Inside a terminal the Bash prompt logic makes Bash capture
+            # stdout from a command substitution and insert it inside the
+            # prompt.
 
-
-    # Inside a terminal the Bash prompt logic makes Bash capture
-    # stdout from a command substitution and insert it inside the
-    # prompt.
-
-    # Print an OSC title sequence to stderr; it won't show up
-    # on stdout (and therefore not in the prompt text) and will
-    # reach the terminal which will use it to change the window title.
-    printf '\033]2;%s\007' "$_ub_rendered" >&2
+            # Print an OSC title sequence to stderr; it won't show up
+            # on stdout (and therefore not in the prompt text) and will
+            # reach the terminal which will use it to change the window title.
+            printf '\033]2;%s\007' "$_ub_rendered" >&2
+        ;;
+    *)
+        # Shell is not interactive: do nothing.
+        ;;
+    esac
 }
 
 usrhome__bash_title_attach()
@@ -121,17 +126,23 @@ usrhome__bash_title_attach()
 # Set terminal window title using current prompt when outside Emacs.
 set_title()
 {
-    [ "${SHELL_IS_INTERACTIVE-}" = true ] || return 0
+    case "$-" in
+        *i*)
+            # shell is interactive: set_title operation allowed.
+            title_text="$*"
+            USRHOME_TITLE=$title_text
+            export USRHOME_TITLE
 
-    title_text="$*"
-    USRHOME_TITLE=$title_text
-    export USRHOME_TITLE
+            # The selector attaches the hook after selecting PS1.
+            usrhome-select-bash-prompt
 
-    # The selector attaches the hook after selecting PS1.
-    usrhome-select-bash-prompt
-
-    # Update now, including before ssh4__remote starts a session.
-    usrhome__bash_title_emit
+            # Update now, including before ssh4__remote starts a session.
+            usrhome__bash_title_emit
+            ;;
+        *)
+            # shell is not interactive. set_title does nothing.
+            ;;
+    esac
 }
 
 # ----------------------------------------------------------------------------

@@ -4,7 +4,7 @@
 # Purpose   : Extend the INFOPATH to all directories that contain some.
 # Created   : Friday, May 31 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-20 15:04:09 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 08:51:39 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -120,18 +120,6 @@ if [ -n "$1" ]; then
 fi
 
 # ----------------------------------------------------------------------------
-# 2 - Determine if shell is interactive
-# -------------------------------------
-case "$-" in
-    *i*)
-        SHELL_IS_INTERACTIVE=true
-        ;;
-    *)
-        SHELL_IS_INTERACTIVE=false
-        ;;
-esac
-
-# ----------------------------------------------------------------------------
 # 3 - Initialize
 
 orig_INFOPATH=${INFOPATH}
@@ -232,10 +220,8 @@ if [ -z "$USRHOME__INFO_IS_SET" ] || [ "$1" = "--refresh" ]; then
             usrhome_printf "added %d directories to INFOPATH.\n   Use 'showpath INFOPATH' to see it.\n"  ${new_dir_count}
             if [  "${orig_INFOPATH}" != "" ]; then
                 export orig_INFOPATH
-                if [ "$SHELL_IS_INTERACTIVE" = "true" ] && [ ! "$TERM" = "dumb" ]; then
-                    printf -- "   Original INFOPATH was: \n"
-                    showpath -n orig_INFOPATH
-                fi
+                usrhome_printf -- "   Original INFOPATH was: \n"
+                showpath -n orig_INFOPATH | usrhome_stdout_filter
             fi
         else
             usrhome_printf "No info directory found!\n"

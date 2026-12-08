@@ -4,7 +4,7 @@
 # Purpose   : Sanitize PATH-like variable content.  POSIX- Compliant logic.
 # Created   : Sunday, November 08 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-01 14:46:39 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 09:12:35 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -152,6 +152,8 @@
 # Code
 # ----
 #
+# shellcheck source=./print-utilities.sh
+. "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
 
 # This file provides the following functions.
 # They are called from other files and have the following call hierarchy.
@@ -329,9 +331,7 @@ _usrhome_sanitize_path() {
         return 1
     fi
 
-    if [ "$2" != "$3" ] &&
-       [ "${SHELL_IS_INTERACTIVE:-}" = true ] &&
-       [ "${TERM:-}" != dumb ]; then
+    if [ "$2" != "$3" ]; then
         usrhome_printf_warning 'USRHOME has sanitized your %s.\n' "$1"
         usrhome_printf_stderr  'Use showpath to display the new value of that envvar.\n'
     fi

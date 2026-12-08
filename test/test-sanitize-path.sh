@@ -3,7 +3,7 @@
 # Purpose   : Test $USRHOME_DIR/ibin/xtra/sanitize-path-posix.sh
 # Created   : Sunday, November 08 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-26 12:33:05 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 09:07:35 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 #
 # Run from the repository root with the shell to test.
@@ -28,8 +28,7 @@ fi
 
 # Make whitespace classification and warning behavior predictable.
 LC_ALL=C
-SHELL_IS_INTERACTIVE=false
-export LC_ALL SHELL_IS_INTERACTIVE
+export LC_ALL
 
 # Override usrhome_printf_error: Error messages are not part of these value and status tests.
 usrhome_printf_error() {
