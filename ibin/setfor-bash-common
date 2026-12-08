@@ -4,10 +4,12 @@
 # Purpose   : Common Bash functions also used by configuration.
 # Created   : Friday, October  4 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-08 09:00:17 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 16:56:16 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
+#
+# Define set_title() and ssh4__remote() for the Bash shell.
 #
 # Implements a safe set-title that will not execute a command if the title
 # has text that looks like a command invocation, like '$(open .)'.

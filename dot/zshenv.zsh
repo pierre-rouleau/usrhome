@@ -5,7 +5,7 @@
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
 # Copyright (C) 2024-2026 by Pierre Rouleau
 # Created   : Monday, March 18 2024.
-# Time-stamp: <2026-12-08 14:35:11 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 17:07:06 EST, updated by Pierre Rouleau>
 #
 # ----------------------------------------------------------------------------
 # Module Description
@@ -47,7 +47,8 @@ if [ "$USRHOME_TERMINAL_LAUNCHER" = "1" ]; then
     return 0
 fi
 
-# 0 - Set printing capability
+# ----------------------------------------------------------------------------
+# 1 - Set printing capability
 # ---------------------------
 
 # Enable printing for a visible interactive session.
@@ -61,21 +62,13 @@ case $- in
         ;;
 esac
 
-# 1 - Set USRHOME_DIR and USRHOME_DIR_USRCFG
+# ----------------------------------------------------------------------------
+# 2 - Set USRHOME_DIR and USRHOME_DIR_USRCFG
 # ------------------------------------------
 #
-# This file is $USRHOME_DIR/dot/zshenv.zsh
-#
-# The USRHOME system creates symlink in ~/zshenv to this file.
-# The code extracts the value of the USRHOME_DIR environment variable
-# from the value of the symlink and the knowledge of where the file resides
-# as described above.
-#
-# The next step: identify the value of the USRHOME_DIR_USRCFG environment
-# variable: use the convention that the value of USRHOME_DIR and the value
-# of USRHOME_DIR_USRCFG are siblings: the first identifies the usrhome
-# directory while the second identifies the usrcfg directory.
-# USRHOME imposes that convention.
+# Identify the path of the usrcfg directory by taking advantage that usrhome
+# and usrcfg are located inside the same parent directory, and that this
+# script is executed via a symbolic link.
 #
 # If it has already been done, as indicated by the existence of the
 # USRHOME_DIR environment variable, then skip this part.
@@ -86,7 +79,7 @@ if [ -z "${USRHOME_DIR-}" ]; then
     script=${(%):-%x}
     # Read the symlink target. It should identify usrhome/dot/zshenv.zsh.
     if ! original_script=$(readlink "$script"); then
-        printf 'USRHOME: cannot read the zshenv link: %s\n' "$script" >&2
+        printf '*** ERROR USRHOME: cannot read the zshenv link: %s\n' "$script" >&2
         return 1
     fi
 
@@ -104,7 +97,7 @@ if [ -z "${USRHOME_DIR-}" ]; then
                 *)   script_dir=. ;;
             esac
             if ! script_dir=$(CDPATH='' cd -P -- "$script_dir" && pwd -P); then
-                printf 'USRHOME: cannot resolve the zshenv link directory: %s\n' "$script" >&2
+                printf '*** ERROR USRHOME: cannot resolve the zshenv link directory: %s\n' "$script" >&2
                 return 1
             fi
             original_script=$script_dir/$original_script
@@ -121,8 +114,8 @@ if [ -z "${USRHOME_DIR-}" ]; then
     export USRHOME_DIR_USRCFG="$usrhome_parent/usrcfg"
 fi
 
-
-# 2 - Determine User Shell Configuration
+# ----------------------------------------------------------------------------
+# 3 - Determine User Shell Configuration
 # --------------------------------------
 #
 #echo "🚧🚧 1a: PATH: $PATH"

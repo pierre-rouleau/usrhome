@@ -5,7 +5,7 @@
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
 # Copyright (C) 2024, 2026 by Pierre Rouleau
 # Created   : Monday, April  8 2024.
-# Time-stamp: <2026-12-08 14:52:18 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 17:04:10 EST, updated by Pierre Rouleau>
 #
 # ----------------------------------------------------------------------------
 # Module Description
@@ -30,11 +30,9 @@
 # ----------------------------------------------------------------------------
 # Code
 # ----
-USRHOME_POSIX_EXTENSION_LEVEL=10
-export USRHOME_POSIX_EXTENSION_LEVEL
-#
-# Topic: Emacs Tramp support
-# --------------------------
+
+# 1: Emacs Tramp Guard
+# --------------------
 #
 # To allow Emacs to access this host remotely, simplify the shell startup
 # to the extreme.  Tramp sets TERM to dumb (but Emacs shell also).
@@ -49,6 +47,10 @@ if [ "$TERM" = "dumb" ] && [ -z "$INSIDE_EMACS" ] ; then
     return
 fi
 
+# ----------------------------------------------------------------------------
+# 2 - Set printing capability
+# ---------------------------
+
 # Enable printing for a visible interactive session.
 # Non-interactive descendants retain any inherited policy.
 case $- in
@@ -60,37 +62,9 @@ case $- in
         ;;
 esac
 
-
-# Topic: Startup: 1.0 - Source Global Definitions
-# ---------------------------------------------
-if [ -f /etc/bashrc ]; then
-    # shellcheck disable=SC1091 # don't try following that file.
-    . /etc/bashrc
-fi
-
-# Topic: Startup: 1.2 - Start ssh-agent if it is not already running
-# ------------------------------------------------------------------
-
-case "$(uname)" in
-    Darwin|*BSD|DragonFly)
-        # shellcheck disable=SC2009
-        if ! ps aux | grep -v grep | grep ssh-agent  > /dev/null 2>&1; then
-            eval "$(ssh-agent)"
-        fi
-        ;;
-
-    Linux)
-        # On Linux
-        # shellcheck disable=SC2009
-        if ! ps -ux | grep -v grep | grep ssh-agent  > /dev/null 2>&1; then
-            eval "$(ssh-agent)"
-        fi
-        ;;
-esac
-
-
-# Topic: Startup 2 - Set USRHOME_DIR and USRHOME_DIR_USRCFG
-# ---------------------------------------------------------
+# ----------------------------------------------------------------------------
+# 3 - Set USRHOME_DIR and USRHOME_DIR_USRCFG
+# ------------------------------------------
 #
 # Identify the path of the usrcfg directory by taking advantage that usrhome
 # and usrcfg are located inside the same parent directory, and that this
@@ -99,24 +73,56 @@ esac
 # If it has already been done, as indicated by the existence of the
 # USRHOME_DIR environment variable, then skip this part.
 #
-if [[ -z $USRHOME_DIR ]]; then
+if [ -z "${USRHOME_DIR-}" ]; then
     # - Identify the name of what bash executed (that should be the ~/.bashrc symlink)
     script=${BASH_SOURCE[0]}
     # - Then identify the real file pointed by that symlink: it should be
     #   this file,the usrhome/dot/bashrc.bash, with the complete path.
-    original_script="$(readlink "$script")"
+    if ! original_script="$(readlink "$script")"; then
+        printf '*** ERROR USRHOME: cannot read the .bash_profile link: %s\n' "$script" >&2
+        return 1
+    fi
+
+    # Anchor a relative target to the directory containing the symlink.
+    case $original_script in
+        # absolute symlink target; keep unchanged.
+        /*)
+        ;;
+
+        # relative symlink target: use an absolute path in envvar
+        *)
+            case $script in
+                */*) script_dir=${script%/*}
+                     [ -n "$script_dir" ] || script_dir=/ ;;
+                *)   script_dir=. ;;
+            esac
+            if ! script_dir=$(CDPATH='' cd -P -- "$script_dir" && pwd -P); then
+                printf '*** ERROR USRHOME: cannot resolve the zshenv link directory: %s\n' "$script" >&2
+                return 1
+            fi
+            original_script=$script_dir/$original_script
+            ;;
+    esac
+
     # Then identify the parent directory of the file, that's the parent
     # of the usrcfg directory too.
-    usrhome_parent="$(dirname "$(dirname "$(dirname "$original_script")")")"
+        # - Then identify the parent directory of the file, that's the parent
+    #   of the usrcfg directory too.
+    usrhome_parent=${original_script%/}   # Remove any trailing slash first
+    usrhome_parent=${usrhome_parent%/*}   # 1st dirname
+    usrhome_parent=${usrhome_parent%/*}   # 2nd dirname
+    usrhome_parent=${usrhome_parent%/*}   # 3rd dirname
     export USRHOME_DIR="$usrhome_parent/usrhome"
     export USRHOME_DIR_USRCFG="$usrhome_parent/usrcfg"
 fi
 
+USRHOME_POSIX_EXTENSION_LEVEL=10
+export USRHOME_POSIX_EXTENSION_LEVEL
 
-# 2 - Determine User Shell Configuration
-# --------------------------------------
+# ----------------------------------------------------------------------------
+# 4 - Determine User Shell Configuration and possibly trace this file
+# -------------------------------------------------------------------
 #
-# source #1 (shown in diagram: zsh-bash-startup-01.png)
 # shellcheck disable=SC2088 # Don't expand ~
 _USRHOME_BEFORE_SETFOR_ALL_CONFIG="~/.bashrc    --> \$USRHOME_DIR/dot/bashrc.bash"
 usrhome_config="$USRHOME_DIR_USRCFG/setfor-all-config.sh"
@@ -143,31 +149,39 @@ fi
 unset usrhome_config
 
 # ----------------------------------------------------------------------------
-# Set shortcut aliases and short functions for Bash shell
-# -------------------------------------------------------
+# 4 - Source Bash Global Definitions
+# ----------------------------------
+if [ -f /etc/bashrc ] && [ -r /etc/bashrc ]; then
+    usrhome_trace_in "/etc/bashrc"
+    # shellcheck disable=SC1091 # don't try following that file.
+    . /etc/bashrc
+    usrhome_trace_out
+fi
 
-# source #2 (shown in diagram: zsh-bash-startup-01.png)
+# ----------------------------------------------------------------------------
+# 5 - Set shortcut aliases and short functions for Bash shell
+# -----------------------------------------------------------
+#
 # shellcheck source=../ibin/setfor-bash-alias
 . "$USRHOME_DIR/ibin/setfor-bash-alias"
 # The above also sources ibin/setfor-alias which defines _usrhome_sanitize_path.
 
 # ----------------------------------------------------------------------------
+# 6 - Update Path in sub-shells if not already done
+# -------------------------------------------------
+
 if [ -z "$USRHOME__IN_LOGIN" ] || [ "$USRHOME_CONFIG_AT_LOGIN" = "1" ]; then
     # Update the PATH when:
     # - NOT in login shell OR
     # - if explicitly requested by $USRHOME_DIR_USRCFG/setfor-all-config.sh file
     #   by setting USRHOME_CONFIG_AT_LOGIN to 1.
 
-    # ----------------------------------------------------------------------------
-    # Update Path in sub-shells if not already done
-    # ---------------------------------------------
-    # source #3 (shown in diagram: zsh-bash-startup-01.png)
     # shellcheck disable=SC1091
     . "$USRHOME_DIR/ibin/setfor-path"
 
     # ----------------------------------------------------------------------------
-    # Sanitize PATH
-    # -------------
+    # 6.1 - Sanitize PATH
+    # -------------------
     #
     # Attempt to sanitize PATH.  On failure it will print a warning .
     # If that occurs, continue configuring the shell.
@@ -175,16 +189,15 @@ if [ -z "$USRHOME__IN_LOGIN" ] || [ "$USRHOME_CONFIG_AT_LOGIN" = "1" ]; then
 fi
 
 # ----------------------------------------------------------------------------
-# Topic: Prompt control
-# ---------------------
+# 7 - Set Prompt control
+# ----------------------
 #
 # shellcheck source=../ibin/setfor-bash-prompt
 . "$USRHOME_DIR/ibin/setfor-bash-prompt"
 
 # ----------------------------------------------------------------------------
-# Topic: Title
-# ------------
-# Define set_title() and ssh4__remote()
+# 8 - Define set_title() and ssh4__remote()
+# ------------------------------------------
 # shellcheck source=../ibin/setfor-bash-common
 . "$USRHOME_DIR/ibin/setfor-bash-common"
 
@@ -194,11 +207,11 @@ fi
 set_title ""
 
 # ----------------------------------------------------------------------------
-# Topic: emacs-eat integration
-# ----------------------------
+# 9 - emacs-eat integration
+# ------------------------
 
 if [ "${INSIDE_EMACS/*,/}" = "eat" ] && [ -n "$EAT_SHELL_INTEGRATION_DIR" ]; then
-    if [ -d "$EAT_SHELL_INTEGRATION_DIR" ]; then
+    if [ -d "$EAT_SHELL_INTEGRATION_DIR" ] && [ -f "$EAT_SHELL_INTEGRATION_DIR/bash" ]; then
         case "$-" in
             *i*)
                 # interactive shell
@@ -213,6 +226,27 @@ if [ "${INSIDE_EMACS/*,/}" = "eat" ] && [ -n "$EAT_SHELL_INTEGRATION_DIR" ]; the
         esac
     fi
 fi
+
+# ----------------------------------------------------------------------------
+# Topic: Start ssh-agent if it is not already running
+# ---------------------------------------------------
+
+case "$(uname)" in
+    Darwin|*BSD|DragonFly)
+        # shellcheck disable=SC2009
+        if ! ps aux | grep -v grep | grep ssh-agent  > /dev/null 2>&1; then
+            eval "$(ssh-agent)"
+        fi
+        ;;
+
+    Linux)
+        # On Linux
+        # shellcheck disable=SC2009
+        if ! ps -ux | grep -v grep | grep ssh-agent  > /dev/null 2>&1; then
+            eval "$(ssh-agent)"
+        fi
+        ;;
+esac
 
 # ----------------------------------------------------------------------------
 # User Bash Specific Configuration
@@ -236,6 +270,7 @@ fi
 # Cleanup
 unset usrhome_parent
 unset original_script
+unset script_dir
 unset script
 
 usrhome_trace_out
