@@ -3,7 +3,7 @@
 # Purpose   : Bash ~/.bash_login Configuration File - Sourced in interactive login shell.
 # Created   : Sunday, April  7 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-08 08:28:02 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 14:42:19 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -36,9 +36,7 @@ case $- in
         ;;
 esac
 
-
-#
-#
+# ----------------------------------------------------------------------------
 # 1 - Set USRHOME_DIR and USRHOME_DIR_USRCFG
 # ------------------------------------------
 #
@@ -62,7 +60,7 @@ if [[ -z $USRHOME_DIR ]]; then
     export USRHOME_DIR_USRCFG="$usrhome_parent/usrcfg"
 fi
 
-
+# ----------------------------------------------------------------------------
 # 2 - Determine User Shell Configuration
 # --------------------------------------
 #
