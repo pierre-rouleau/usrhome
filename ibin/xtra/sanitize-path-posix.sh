@@ -4,7 +4,7 @@
 # Purpose   : Sanitize PATH-like variable content.  POSIX- Compliant logic.
 # Created   : Sunday, November 08 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-08 09:12:35 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 09:36:10 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -152,8 +152,29 @@
 # Code
 # ----
 #
-# shellcheck source=./print-utilities.sh
-. "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
+
+
+if [ -z "${USRHOME_DIR-}" ]; then
+    # shellcheck source=./print-utilities.sh
+    . "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
+else
+    # [:todo 2026-12-08, by Pierre Rouleau: Improve this work-around.]
+    usrhome_printf_error() {
+        printf -- '*** ERROR: ' >&2
+        # shellcheck disable=SC2059 # use the argument as the format string for maximum control.
+        printf -- "$@" >&2
+    }
+    usrhome_printf_warning() {
+        printf -- '*** WARNING: ' >&2
+        # shellcheck disable=SC2059 # use the argument as the format string for maximum control.
+        printf -- "$@" >&2
+    }
+
+    usrhome_printf_stderr() {
+        # shellcheck disable=SC2059 # use the argument as the format string for maximum control.
+        printf -- "$@" >&2
+    }
+fi
 
 # This file provides the following functions.
 # They are called from other files and have the following call hierarchy.
