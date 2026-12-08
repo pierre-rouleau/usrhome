@@ -5,7 +5,7 @@
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
 # Copyright (C) 2024-2026 by Pierre Rouleau
 # Created   : Monday, March 18 2024.
-# Time-stamp: <2026-12-08 08:13:55 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 14:35:11 EST, updated by Pierre Rouleau>
 #
 # ----------------------------------------------------------------------------
 # Module Description
@@ -125,6 +125,8 @@ fi
 # 2 - Determine User Shell Configuration
 # --------------------------------------
 #
+#echo "🚧🚧 1a: PATH: $PATH"
+
 # shellcheck disable=SC2088 # Don't expand ~
 _USRHOME_BEFORE_SETFOR_ALL_CONFIG="~/.zshenv   --> \$USRHOME_DIR/dot/zshenv.zsh"
 usrhome_config="$USRHOME_DIR_USRCFG/setfor-all-config.sh"
@@ -150,6 +152,7 @@ else
 fi
 unset usrhome_config
 
+#echo "🚧🚧 1b: PATH: $PATH"
 # ----------------------------------------------------------------------------
 # Cleanup
 # -------
