@@ -4,7 +4,7 @@
 # Purpose   : Run all tests using specific shells.
 # Created   : Sunday, November  8 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-26 10:10:28 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-07 15:16:11 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -36,7 +36,11 @@ cd -- "$test_dir/.." || exit 2
 # Store list of test files inside Arg 1:
 set -- ./test/test-sanitize-path.sh \
        ./test/test-bin-find-dir.sh  \
-       ./test/test-bin-find-executable.sh
+       ./test/test-bin-find-executable.sh \
+       ./test/test-lint-sh.sh \
+       ./test/test-native-utilities.sh \
+       ./test/test-bin-more-utilities.sh \
+       ./test/test-bin-utilities-1.sh
 
 for test_file in "$@"; do
     if [ ! -f "$test_file" ] || [ ! -r "$test_file" ]; then
@@ -50,17 +54,58 @@ done
 passed=0
 failed=0
 skipped=0
+required_missing=0
 
+# Mode names are separated by | because some names contain spaces.
+remaining=${USRHOME_REQUIRED_MODES-}
+while [ -n "$remaining" ]; do
+    mode=${remaining%%|*}
+    case "$mode" in
+        /bin/sh|bash|'bash --posix'|'zsh -f'|dash|ash|\
+        ksh|ksh93|mksh|lksh|oksh|pdksh|posh|yash|\
+        osh|'oils-for-unix osh'|'busybox ash'|'busybox hush')
+            ;;
+        *)
+            printf 'ERROR: Unknown required shell mode: %s\n' "$mode" >&2
+            exit 2
+            ;;
+    esac
+    case "$remaining" in
+        *'|'*)
+            remaining=${remaining#*|}
+            if [ -z "$remaining" ]; then
+                printf '%s\n' 'ERROR: Empty required shell mode.' >&2
+                exit 2
+            fi
+            ;;
+        *) remaining= ;;
+    esac
+done
+
+mode_missing() {
+    case "|${USRHOME_REQUIRED_MODES-}|" in
+        *"|$1|"*)
+            printf 'ERROR: %s: required mode %s is unavailable: %s\n' \
+                "$test_file" "$1" "$2" >&2
+            required_missing=$((required_missing + 1))
+            ;;
+        *)
+            printf 'SKIP: %s: %s is unavailable: %s\n' \
+                "$test_file" "$1" "$2"
+            skipped=$((skipped + 1))
+            ;;
+    esac
+}
 
 run_test() {
-    run_label="$test_file: $1"
+    run_mode=$1
+    run_label="$test_file: $run_mode"
     shift
 
     if run_shell=$(command -v "$1" 2>/dev/null); then
         :
     else
-        printf 'SKIP: %s is not available\n' "$run_label"
-        skipped=$((skipped + 1))
+        mode_missing "$run_mode" "command not found: $1"
         return
     fi
 
@@ -78,14 +123,12 @@ run_test() {
 # BusyBox may exist without a particular shell applet.
 run_busybox_applet() {
     if ! command -v busybox >/dev/null 2>&1; then
-        printf 'SKIP: %s: busybox %s is not available\n' "$test_file" "$1"
-        skipped=$((skipped + 1))
+        mode_missing "busybox $1" 'busybox command not found'
     elif applets=$(busybox --list 2>/dev/null); then
         if printf '%s\n' "$applets" | grep -Fxq "$1"; then
             run_test "busybox $1" busybox "$1" "$test_file"
         else
-            printf 'SKIP: %s: busybox %s applet is not available\n' "$test_file" "$1"
-            skipped=$((skipped + 1))
+            mode_missing "busybox $1" 'applet not found'
         fi
     else
         printf 'FAIL: %s: cannot list BusyBox applets for %s\n' "$test_file" "$1" >&2
@@ -123,10 +166,10 @@ for test_file in "$@"; do
 done
 
 # --
-printf '\nShell runs: %s passed, %s failed, %s skipped\n' \
-    "$passed" "$failed" "$skipped"
+printf '\nShell runs: %s passed, %s failed, %s optional skips, %s required misses\n' \
+    "$passed" "$failed" "$skipped" "$required_missing"
 
-if [ "$failed" -ne 0 ]; then
+if [ "$failed" -ne 0 ] || [ "$required_missing" -ne 0 ]; then
     exit 1
 fi
 if [ "$passed" -eq 0 ]; then

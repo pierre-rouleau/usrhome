@@ -29,7 +29,7 @@ jobs:
         uses: vmactions/freebsd-vm@v1
         with:
           release: "14.5"
-          copyback: false
+          copyback: true
           prepare: |
             set -e
             pkg install -y bash zsh
@@ -72,9 +72,14 @@ jobs:
             test_status=0
             ./test/run-tests || test_status=$?
 
-            printf 'Lint status: %s; test status: %s\n' \
-              "$lint_status" "$test_status"
-            if [ "$lint_status" -ne 0 ] || [ "$test_status" -ne 0 ]; then
+            coverage_status=0
+            ./bin/lint-sh -d . -q > bsd-lint-coverage.txt 2>&1 ||
+              coverage_status=$?
+
+            printf 'Lint status: %s; test status: %s; coverage status: %s\n' \
+              "$lint_status" "$test_status" "$coverage_status"
+            if [ "$lint_status" -ne 0 ] || [ "$test_status" -ne 0 ] ||
+               [ "$coverage_status" -ne 0 ]; then
               exit 1
             fi
 
@@ -117,5 +122,20 @@ jobs:
             pkg install -y hs-ShellCheck ||
               echo "ShellCheck installation failed; checking availability during lint" >&2
           run: *bsd_checks
+
+
+      - name: Publish lint coverage
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo '### lint-sh coverage'
+            if [ -f bsd-lint-coverage.txt ]; then
+              grep -E '^# (lint-sh: audited |Unsupported diagnostics:)' \
+                bsd-lint-coverage.txt || echo 'Coverage counts unavailable.'
+            else
+              echo 'Coverage report unavailable.'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
 # ----------------------------------------------------------------------------

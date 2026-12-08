@@ -4,7 +4,7 @@
 # Purpose   : Test bin/find-executable.
 # Created   : Thursday, November 26 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-26 14:10:46 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-07 12:35:43 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -202,6 +202,10 @@ printf '%s\n' "$TEST_OS"
 SH
 cat > mock/find <<'SH'
 #!/bin/sh
+if [ "${MOCK_FIND_FAIL-0}" = 1 ]; then
+    printf '%s\n' 'mock find failure' >&2
+    exit 1
+fi
 printf '%s\n' "$@" > "$FIND_ARGS"
 printf '%s\n' mock/executable
 SH
@@ -226,8 +230,26 @@ for TEST_OS in Linux Darwin FreeBSD OpenBSD NetBSD DragonFly; do
         '(' -type f -o -type l ')' '(' '!' -path '*/.*' ')' > "$work/expected-args"
     cmp -s "$work/expected-args" "$FIND_ARGS" ||
         fail "wrong find arguments for $TEST_OS with -L"
-
 done
+
+# A failed search must return 4 and must not print partial results.
+TEST_OS=Linux
+MOCK_FIND_FAIL=1
+export TEST_OS MOCK_FIND_FAIL
+: > "$work/expected"
+check 4 tree
+grep -F 'mock find failure' "$work/error" >/dev/null
+
+# Check the normal executable entry point as well as the sourced test.
+if "$USRHOME_DIR/bin/find-executable" tree > "$work/actual" 2> "$work/error"; then
+    fail "find-executable accepted a failed search"
+else
+    test_exit_status=$?
+fi
+[ "$test_exit_status" -eq 4 ] || fail "wrong status for failed search"
+[ ! -s "$work/actual" ] || fail "failed search wrote stdout"
+grep -F 'mock find failure' "$work/error" >/dev/null
+unset MOCK_FIND_FAIL
 
 TEST_OS=UnsupportedOS
 export TEST_OS
