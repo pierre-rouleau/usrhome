@@ -482,6 +482,35 @@ You can also take a look at the other example files located in the `usrhome/temp
 directory and use ideas from there.
 
 
+Complete USRHOME Installation - update usrcfg files
+---------------------------------------------------
+
+Update the following files located inside the usrcfg directory:
+
+usrcfg/setfor-all-config.sh
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+USRHOME installation created this file.  This is where you can add your
+own shell agnostic logic to your environment.
+Place that logic under the section titled ``Code : MODIFY IT TO SUIT YOUR NEEDS.``.
+
+All code placed here **must** be POSIX compliant.
+
+
+usrcfg/setfor-all-path.sh
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+If you need to modify the PATH used by one or several of the shells supported
+by USRHOME, create this file and add logic to modify the PATH.  Once it is
+modified your code must export PATH.
+
+Your code can use the ``USRHOME_SHELL`` to identify the shell and select which
+shell will have its PATH updated.  The code must be POSIX compliant.  You can
+use a case statement over the value of ``USRHOME_SHELL``.  This variable
+is initialized by the code in the USRHOME `ibin/which-shell`_.  Look at the
+source code to see what values are supported.
+
+
 Complete USRHOME Installation in macOS
 --------------------------------------
 
@@ -4346,6 +4375,7 @@ Thanks!
 .. _oksh: https://github.com/ibara/oksh
 .. _Korn shells: https://en.wikipedia.org/wiki/KornShell
 .. _Bash: https://en.wikipedia.org/wiki/Bash_(Unix_shell)
+.. _ibin/which-shell:  ibin/which-shell
 
 
 .. ---------------------------------------------------------------------------
