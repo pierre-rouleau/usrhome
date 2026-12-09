@@ -4,7 +4,7 @@
 # Purpose   : Set environment to use the c, b and r commands.
 # Created   : Sunday, April 14 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-17 11:31:17 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 08:43:13 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -27,10 +27,6 @@
 # ----
 #
 #
-case "$-" in
-    *i*) SHELL_IS_INTERACTIVE=true ;;
-    *)   SHELL_IS_INTERACTIVE=false ;;
-esac
 
 _usrhome_cbr_print_usage_c()
 {
@@ -226,13 +222,20 @@ alias c='_usrhome_c'
 alias b='_usrhome_b'
 alias r='_usrhome_r'
 
-if [ "$SHELL_IS_INTERACTIVE" = "true" ]; then
-    printf '%s\n' \
+case "$-" in
+    *i*)
+        # Interactive shell: print info
+        printf '%s\n' \
         '. CBR single letter commands installed in shell:' \
         '  c := check, b := build, r := run' \
         '  Their behaviour depends on the current directory.' \
         '  Use c --help, b --help, or r --help for usage.'
-fi
+    ;;
+
+    *)
+    # non-interactive shell
+    ;;
+esac
 
 # ----------------------------------------------------------------------------
 #  Local Variables:

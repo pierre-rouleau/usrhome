@@ -4,7 +4,7 @@
 # Purpose   : USRHOME interactive startup file for Yash (~/.shrc)
 # Created   : Wednesday, December  2 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-04 14:51:19 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-09 14:04:30 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -36,20 +36,18 @@ if [ -n "${USRHOME__YASHRC_SOURCED:-}" ]; then
 fi
 USRHOME__YASHRC_SOURCED=1
 
-
-# Start here if the login profile did not start the timer in this shell.
+# Configure only visible interactive sessions for printing, but not in a dumb terminal nor inside Emacs
 case $- in
     *i*)
-        if [ "${_uh_yash_start_owner-}" != "$$" ]; then
+        if [ "${TERM-}" = dumb ] && [ -z "${INSIDE_EMACS-}" ]; then
+            PS1='$ '
+            YASH_PS1='$ '
             unset _uh_yash_start _uh_yash_start_owner
-            _uh_yash_start_owner=$$
-            if _uh_yash_start=$(date +%s 2>/dev/null); then
-                case $_uh_yash_start in
-                    ''|*[!0-9]*) _uh_yash_start= ;;
-                esac
-            else
-                _uh_yash_start=
-            fi
+            return 0
+        fi
+        if [ -t 0 ] || [ -t 1 ] || [ -t 2 ]; then
+            USRHOME_PRINT_ENABLED=1
+            export USRHOME_PRINT_ENABLED
         fi
         ;;
 esac
@@ -91,16 +89,19 @@ export SHLVL
 if [ -z "${USRHOME_DIR-}" ]; then
     if ! command -v readlink >/dev/null 2>&1; then
         printf '%s\n' 'USRHOME: readlink is required to resolve ~/.profile.' >&2
+        unset USRHOME__YASHRC_SOURCED
         return 1
     fi
     if ! _uh_yashrc=$(readlink "$HOME/.yashrc"); then
         printf '%s\n' '*** ERROR: USRHOME: cannot read the expected ~/.yashrc symlink.' >&2
+        unset USRHOME__YASHRC_SOURCED
         return 1
     fi
     case $_uh_yashrc in
         /*/dot/yashrc.sh) ;;
         *)
             printf '%s\n' '*** ERROR: USRHOME: ~/.yashrc must link to an absolute usrhome/dot/yashrc.sh path.' >&2
+            unset USRHOME__YASHRC_SOURCED
             return 1
             ;;
     esac
@@ -124,45 +125,44 @@ USRHOME_POSIX_EXTENSION_LEVEL=2
 export USRHOME_POSIX_EXTENSION_LEVEL
 
 # ----------------------------------------------------------------------------
-# 4 - Check if shell is interactive
-# ---------------------------------
-case "$-" in
-    *i*)
-        SHELL_IS_INTERACTIVE=true
-        ;;
-    *)
-        SHELL_IS_INTERACTIVE=false
-        ;;
-esac
-
-# ----------------------------------------------------------------------------
-# 5 - Define USRHOME printing functions
-# -------------------------------------
-#
-# shellcheck source=../ibin/xtra/print-utilities.sh
-. "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
-
-# ----------------------------------------------------------------------------
-# 6 - Determine User Shell Configuration
+# 5 - Determine User Shell Configuration
 # --------------------------------------
 #
 # Read user's configuration if it was not already done in $USRHOME_DIR/dot/yash_profile.sh
 
-if [ -z "$_usrhome_config" ]; then
+if [ -z "${_usrhome_config-}" ]; then
+    # shellcheck disable=SC2088 # Don't expand ~
+    _USRHOME_BEFORE_SETFOR_ALL_CONFIG="~/.yashrc   --> \$USRHOME_DIR/dot/yashrc.sh"
     _usrhome_config="$USRHOME_DIR_USRCFG/setfor-all-config.sh"
     if [ -r "$_usrhome_config" ]; then
         # shellcheck disable=SC1090
         . "$_usrhome_config"
     else
-        if [ "$SHELL_IS_INTERACTIVE" = "true" ]; then
-            usrhome_printf_error "Cannot find the user's configuration file!
+    # shellcheck source=../ibin/xtra/print-utilities.sh
+    . "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
+    usrhome_printf_error "Cannot find the user's configuration file!
 \t Expected file: %s
 \t Please write it, use the template example as basis.
-\t The template is: %s\n"  "$_usrhome_config" "$USRHOME_DIR/template/usrcfg/setfor-all-config.sh"
-        fi
+\t The template is: %s
+" "$_usrhome_config" "$USRHOME_DIR/template/usrcfg/setfor-all-config.sh"
+
+    # When usrcfg is not defined, disable any tracing by defining dummy functions.
+    usrhome_trace_in() {
+        :
+    }
+    usrhome_trace_out() {
+        :
+    }
     fi
 fi
 unset _usrhome_config
+
+# ----------------------------------------------------------------------------
+# 6 - Define USRHOME printing functions
+# -------------------------------------
+#
+# shellcheck source=../ibin/xtra/print-utilities.sh
+. "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
 
 # ----------------------------------------------------------------------------
 # 7 - Configure PATH
@@ -177,7 +177,7 @@ esac
 . "$USRHOME_DIR/ibin/setfor-path"
 
 # ----------------------------------------------------------------------------
-# 8 - Set the alias, define _usrhome_sanitize_path
+# 8 - Set the alias, define usrhome_sanitize_path
 # ------------------------------------------------
 
 # shellcheck source=../ibin/setfor-alias
@@ -209,6 +209,19 @@ if [ -n "${USRHOME_PROMPT_MODEL:-}" ] && [ -r "$USRHOME_DIR/ibin/setfor-yash-pro
     # shellcheck source=../ibin/setfor-yash-prompt
     . "$USRHOME_DIR/ibin/setfor-yash-prompt"
 fi
+
+# ----------------------------------------------------------------------------
+# 12 - Sanitize PATH
+# ------------------
+
+if command -v usrhome_sanitize_path >/dev/null 2>&1; then
+    usrhome_sanitize_path || :
+fi
+
+# ----------------------------------------------------------------------------
+# Cleanup
+
+usrhome_trace_out
 
 # ----------------------------------------------------------------------------
 # Local Variables:

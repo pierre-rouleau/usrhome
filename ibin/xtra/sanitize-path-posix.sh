@@ -4,25 +4,25 @@
 # Purpose   : Sanitize PATH-like variable content.  POSIX- Compliant logic.
 # Created   : Sunday, November 08 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-01 14:46:39 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-09 10:49:09 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
 #
-# Define the `_usrhome_sanitize_path' function to sanitize a set, writable,
+# Define the `usrhome_sanitize_path' function to sanitize a set, writable,
 # colon-separated scalar.  Sourcing this file does not change a variable.
 #
-# The `_usrhome_sanitize_path` accepts one, optional argument: the name
+# The `usrhome_sanitize_path` accepts one, optional argument: the name
 # of the PATH-like variable.  It defaults to PATH.
 #
-# `_usrhome_sanitize_path' provides special handling for MANPATH: it supports
+# `usrhome_sanitize_path' provides special handling for MANPATH: it supports
 # MANPATH with a leading colon, trailing colon or internal double colon to
 # identify the location where a library directory sequence can be injected.
 #
 #
-#   _usrhome_sanitize_path              # PATH
-#   _usrhome_sanitize_path MANPATH
-#   _usrhome_sanitize_path CPATH
+#   usrhome_sanitize_path              # PATH
+#   usrhome_sanitize_path MANPATH
+#   usrhome_sanitize_path CPATH
 #
 # It returns:
 # - 0  on success,
@@ -153,10 +153,45 @@
 # ----
 #
 
+# 1 - Prevent multiple sourcing of this file
+# ------------------------------------------
+#
+# Guard against double-sourcing within the same shell process
+if [ -n "${USRHOME__SANITIZE_PATH_POSIX_SOURCED:-}" ]; then
+    return 0
+fi
+USRHOME__SANITIZE_PATH_POSIX_SOURCED=1
+
+if [ -z "${USRHOME_DIR-}" ]; then
+    # [:todo 2026-12-08, by Pierre Rouleau: Improve this work-around.]
+    usrhome_printf_error() {
+        printf -- '*** ERROR: ' >&2
+        # shellcheck disable=SC2059 # use the argument as the format string for maximum control.
+        printf -- "$@" >&2
+    }
+    usrhome_printf_warning() {
+        printf -- '*** WARNING: ' >&2
+        # shellcheck disable=SC2059 # use the argument as the format string for maximum control.
+        printf -- "$@" >&2
+    }
+
+    usrhome_printf_stderr() {
+        # shellcheck disable=SC2059 # use the argument as the format string for maximum control.
+        printf -- "$@" >&2
+    }
+else
+
+    if command -v usrhome_trace_in >/dev/null 2>&1; then
+        usrhome_trace_in "\$USRHOME_DIR/ibin/xtra/sanitize-path-posix.sh"
+    fi
+    # shellcheck source=./print-utilities.sh
+    . "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
+fi
+
 # This file provides the following functions.
 # They are called from other files and have the following call hierarchy.
 #
-# - _usrhome_sanitize_path()
+# - usrhome_sanitize_path()
 #   - _usrhome_sanitize_path_value()
 
 _usrhome_sanitize_path_value() (
@@ -276,9 +311,9 @@ _usrhome_sanitize_path_value() (
     command -p printf -- '%s' "$_usp_output"
 )
 
-_usrhome_sanitize_path() {
+usrhome_sanitize_path() {
     if [ "$#" -gt 1 ]; then
-        usrhome_printf_error 'Usage: _usrhome_sanitize_path [VARIABLE_NAME]\n'
+        usrhome_printf_error 'Usage: usrhome_sanitize_path [VARIABLE_NAME]\n'
         return 1
     fi
     set -- "${1-PATH}"
@@ -329,15 +364,16 @@ _usrhome_sanitize_path() {
         return 1
     fi
 
-    if [ "$2" != "$3" ] &&
-       [ "${SHELL_IS_INTERACTIVE:-}" = true ] &&
-       [ "${TERM:-}" != dumb ]; then
+    if [ "$2" != "$3" ]; then
         usrhome_printf_warning 'USRHOME has sanitized your %s.\n' "$1"
         usrhome_printf_stderr  'Use showpath to display the new value of that envvar.\n'
     fi
     return 0
 }
 
+if command -v usrhome_trace_out >/dev/null 2>&1; then
+    usrhome_trace_out
+fi
 # ----------------------------------------------------------------------------
 #  Local Variables:
 #  sh-shell: sh

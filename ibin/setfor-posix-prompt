@@ -1,10 +1,10 @@
 # Sourced script: setfor-posix-prompt  -*- mode: sh; -*-
 # shellcheck shell=sh
 #
-# Purpose   : Set PROMPT syetm for baisc POSIX shells.
+# Purpose   : Set PROMPT system for minimal POSIX shells.
 # Created   : Monday, November 30 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-03 13:37:45 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 13:53:16 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------

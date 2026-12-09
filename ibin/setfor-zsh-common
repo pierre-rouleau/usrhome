@@ -4,25 +4,22 @@
 # Purpose   : Common zsh functions also used by configuration.
 # Created   : Friday, October  4 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-26 11:30:32 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 16:56:14 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
 #
-#
-
+# Define set_title() and ssh4__remote() for the Z shell.
 
 # ----------------------------------------------------------------------------
 # Dependencies
 # ------------
 #
-#
-
+# The Z shell.
 
 # ----------------------------------------------------------------------------
 # Code
 # ----
-#
 #
 
 # Topic: Title

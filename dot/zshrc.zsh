@@ -5,7 +5,7 @@
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
 # Copyright (C) 2024-2026 by Pierre Rouleau
 # Created   : Monday, March 18 2024.
-# Time-stamp: <2026-12-01 11:04:40 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-09 10:46:12 EST, updated by Pierre Rouleau>
 #
 # ----------------------------------------------------------------------------
 # Module Description
@@ -20,13 +20,11 @@
 #                          from an application)
 #
 # ----------------------------------------------------------------------------
-# USRHOME-specific code
-# ---------------------
-USRHOME_POSIX_EXTENSION_LEVEL=11
-export USRHOME_POSIX_EXTENSION_LEVEL
+# Code
+# ----
 
-# Topic: Emacs Tramp support
-# --------------------------
+# 1: Emacs Tramp Guard
+# --------------------
 #
 # To allow Emacs to access this host remotely, simplify the shell startup
 # to the extreme.  Tramp sets TERM to dumb (but Emacs shell also).
@@ -41,37 +39,103 @@ if [ "$TERM" = "dumb" ] && [ -z "$INSIDE_EMACS" ] ; then
     return
 fi
 
-
-# Check Environment Consistency and Support Tracing
-# -------------------------------------------------
+# ----------------------------------------------------------------------------
+# 2 - Set printing capability
+# ---------------------------
 #
+# Not necessary for .zshrc because in all cases, the Z shell sources zshenv.zsh
+# first and sources this file only when the shell is interactive.
+
+# ----------------------------------------------------------------------------
+# 3 - Set USRHOME_DIR and USRHOME_DIR_USRCFG
+# ------------------------------------------
+#
+# As noted above the Z shell always sources the zshenv.zsh before sourcing this
+# file: therefore USRHOME_DIR should always be already defined.  If this is not
+# the case the shell does not behave as expected!  Report and stop!
+
 if [ -z "$USRHOME_DIR" ]; then
-    printf "USRHOME_DIR environment variables not available!\n" >&2
-    printf "\t Check your usrcfg files!\n"                      >&2
+    printf "USRHOME_DIR environment variable is not set in dot/zshrc.zsh!\n" >&2
+    printf "\t Check your usrcfg files and activate tracing!\n" >&2
+    return 1
 fi
 
+USRHOME_POSIX_EXTENSION_LEVEL=11
+export USRHOME_POSIX_EXTENSION_LEVEL
+
+# ----------------------------------------------------------------------------
+# 4 - Determine User Shell Configuration and possibly trace this file
+# -------------------------------------------------------------------
+#
+# Not necessary for .zshrc because in all cases, the Z shell sources zshenv.zsh
+# first and does the work, and then source this file.
+
+# shellcheck disable=SC2088 # Do not expand tilde in output
 usrhome_trace_in "~/.zshrc    --> \$USRHOME_DIR/dot/zshrc.zsh"
 
 # ----------------------------------------------------------------------------
-# Set shortcut alias for Z shell
-# ------------------------------
-# source #1 (shown in diagram: zsh-bash-startup-01.png)
-. $USRHOME_DIR/ibin/setfor-zsh-alias
-# The above also sources ibin/setfor-alias which defines _usrhome_sanitize_path
+# 5 - Set shortcut aliases and short functions for Z shell
+# --------------------------------------------------------
+#
+# shellcheck source=../ibin/setfor-zsh-alias
+. "$USRHOME_DIR/ibin/setfor-zsh-alias"
+# The above also sources ibin/setfor-alias which defines usrhome_sanitize_path
 
 # ----------------------------------------------------------------------------
-# Update Path in sub-shells if not already done
-# ---------------------------------------------
-# source #2 (shown in diagram: zsh-bash-startup-01.png)
+# 6 - Update Path in sub-shells if not already done
+# -------------------------------------------------
+#
+# shellcheck source=../ibin/setfor-path
 . "$USRHOME_DIR/ibin/setfor-path"
 
 # ----------------------------------------------------------------------------
-# Sanitize PATH
-# -------------
+# 6.1 - Sanitize PATH
+# -------------------
 #
 # Attempt to sanitize PATH.  On failure it will print a warning .
 # If that occurs, continue configuring the shell.
-_usrhome_sanitize_path || :
+usrhome_sanitize_path || :
+
+
+# ----------------------------------------------------------------------------
+# 7 - Set Prompt control
+# ----------------------
+#
+#shellcheck disable=SC1091 # Do not parse a Z shell specific file.
+. "$USRHOME_DIR/ibin/setfor-zsh-prompt"
+
+# ----------------------------------------------------------------------------
+# 8 - Define set_title() and ssh4__remote()
+# ------------------------------------------
+# shellcheck source=../ibin/setfor-zsh-common
+. "$USRHOME_DIR/ibin/setfor-zsh-common"
+
+# Activate dynamic tracking title.
+# Use a empty default Title Text.
+# Inside a GNU screen we'll see the GNU screen session title if there's one.
+set_title ""
+
+# ----------------------------------------------------------------------------
+# 9 - emacs-eat integration
+# -------------------------
+
+#shellcheck disable=SC3060 # Using zsh syntax, not supported by shellcheck
+if [ "${INSIDE_EMACS/*,/}" = "eat" ] && [ -n "$EAT_SHELL_INTEGRATION_DIR" ]; then
+    if [ -d "$EAT_SHELL_INTEGRATION_DIR" ] && [ -f "$EAT_SHELL_INTEGRATION_DIR/zsh" ]; then
+        case "$-" in
+            *i*)
+                # interactive shell
+                printf -- ".  Activating emacs-eat integration.\n"
+                # shellcheck disable=SC1091
+                . "$EAT_SHELL_INTEGRATION_DIR/zsh"
+                ;;
+
+            *)
+                # non-interactive shell
+                ;;
+        esac
+    fi
+fi
 
 # ----------------------------------------------------------------------------
 # Initialize Zsh help on first use
@@ -83,223 +147,6 @@ help() {
     builtin . "$USRHOME_DIR/dot/xtra/zsh-help-init.sh" || return 1
     \usrhome_help_init "$@"
 }
-
-#
-# ------------------------------------------
-# Update prompt
-# -------------
-
-# Topic: Prompt
-# -------------
-
-# To measure and display execution time of commands in milliseconds
-# and print it inside the RPROMPT in hours, minutes, seconds, milliseconds
-# with only what is relevant.  The very first time, nothing is printed.
-
-
-preexec()
-{
-    # shellcheck disable=SC1083 # zsh syntax not supported by shellcheck
-    timer=$(($(print -P %D{%s%6.})/1000))
-}
-
-precmd()
-{
-    if [ $timer ]; then
-        # get time with millisecond resolution
-        # shellcheck disable=SC1083 # zsh syntax not supported by shellcheck
-        now=$(($(print -P %D{%s%6.})/1000))
-
-        # compute time elements
-        local e_ms=$(($now-$timer))
-        local e_s=$((e_ms / 1000))
-        local ms=$((e_ms % 1000))
-        local s=$((e_s % 60))
-        local m=$(((e_s / 60) % 60))
-        local h=$((e_s / 3600))
-
-        # Format elapsed according to the elapsed time elements
-        if   ((h > 0)); then elapsed=${h}h${m}m${s}s                      # example: 1h2m3s
-        elif ((m > 0)); then elapsed=${m}m${s}.$(printf $(($ms / 100)))s  # example: 1m12.3s
-        elif ((s > 9)); then elapsed=${s}.$(printf %02d $(($ms / 10)))s   # example: 12.34s
-        elif ((s > 0)); then elapsed=${s}.$(printf %03d $ms)s             # example: 1.234s
-        else elapsed=${ms}ms
-        fi
-        unset timer
-    fi
-}
-
-
-
-# - Use PROMPT instead of PS1
-# - Use RPROMPT to get a git status on the right side.
-
-# It would be possible to display a prompt on 2 lines with the following:
-#     precmd() { print -rP "%B%? [%D{%H:%M:%S}] L:%L %n@%m:%~ %#%b " }
-#     export PROMPT=""
-#
-# A new line can also be placed in the prompt with: $'\n'
-# Both work but does not render properly inside Emacs pel-shell.
-# It also prints the right side info on the second line.
-
-# A better way is to display the path in the left side, but limited to the
-# last 2 directory names in the path.  And then print the complete path inside
-# the right side of the prompt, in bold, followed by a VCS status for Git.
-# This way, on the left side prompt, I can print:
-#
-# - The value of last command exit code: %?
-# - Time in 24-hour [hh:mm:ss] format:   [%D{%H:%M:%S}]
-# - Shell nesting level:                 %L
-# - User name                            %n
-# - Host name                            %m
-# - last 2 components of pwd             %2~
-# - % for normal prompt, # for sudo      %#
-# - all of the above in bold: %B ... %b
-
-# Dynamically change prompt.
-# Support "$USRHOME_DIR/ibin/setfor-prompt-model-to":
-#  Use  $USRHOME_PROMPT_MODEL_OVERRIDE if it exists,
-#   otherwise use $USRHOME_PROMPT_MODEL.
-
-usrhome-select-zsh-prompt()
-{
-    # To support Emacs Tramp (which sets TERM to "dumb", use a very simple prompt
-    # to avoid confusing Tramp's prompt parsing.
-    # However, when the shell is running inside Emacs don't do it as it may be
-    # the shell-mode buffer.
-    if [ "$TERM" = "dumb" ] && [ -z "$INSIDE_EMACS" ] ; then
-        PS1='$ '
-        export PS1
-        PROMPT='$ '
-        export PROMPT
-    else
-
-        p1=$'>%?@%B%D{%H:%M:%S} L%L'
-
-        if [ "$USRHOME_PROMPT_SHOW_USR_HOST" = "1" ]; then
-            p2=$'%n@%m:[%~%b]'
-        else
-            p2=$'[%~%b]'
-        fi
-
-        if [ -n "$USRHOME_PROMPT_MODEL_OVERRIDE" ]; then
-            model="$USRHOME_PROMPT_MODEL_OVERRIDE"
-        else
-            model="$USRHOME_PROMPT_MODEL"
-        fi
-        case "$model" in
-            0 )
-                # This is a special case.
-                #
-                # - If the user file "$USRHOME_DIR_USRCFG/do-user-zshrc.zsh"
-                #   defines a complex prompt that must be re-loaded with a
-                #   shell restart, then it must identify it by defining the
-                #   USRHOME_PROMPT_MODEL_REQUIRES_RESTART and set its value
-                #   to the shell model value; which is 0 in this case.
-                #   When this is the case no prompt definition logic is
-                #   provided here, but the setfor-prompt-model-to checks the
-                #   USRHOME_PROMPT_MODEL_REQUIRES_RESTART value and restart
-                #   the shell.
-                # - If the user configuration file does not set the
-                #   USRHOME_PROMPT_MODEL_REQUIRES_RESTART envvar, then
-                #   this code sets a simple prompt for zsh.
-                #
-                # NOTE: USRHOME_PROMPT_MODEL_REQUIRES_RESTART represents
-                #       the prompt number that requires a shell restart.
-                #       It is either not defined or set to a value.
-                #       - When not defined or set to any value but 0, then prompt 0
-                #         is a simple assignment to the PROMPT variable.
-                #       - If it is set to 0 by "$USRHOME_DIR_USRCFG/do-user-zshrc.sh"
-                #         then it means that file defines the logic for the prompt
-                #         and the shell must be restarted to execute the code inside
-                #         "$USRHOME_DIR_USRCFG/do-user-zshrc.sh"
-                if [ -z "$USRHOME_PROMPT_MODEL_REQUIRES_RESTART" ] || [ ! "$USRHOME_PROMPT_MODEL_REQUIRES_RESTART" = "0" ]; then
-                    export PROMPT='%n@%m %1~ :zsh%# '
-                fi
-                ;;
-
-            2 | 3 )
-                # Select tail end of prompt.
-                # Model 2: print zsh followed by % or #, in bold and in color:
-                #          - user mode: green when last command succeeded,  bold red otherwise.
-                #          - root     : magenta when last command succeeded, bold red otherwise.
-                # Model 3: print zsh followed by % or # in bold
-                # shellcheck disable=all # shellcheck does not support zsh syntax.
-                {
-                    case "$model" in
-                        2)
-                            p3=%(?.%F{%(#.magenta.green)}zsh%#%F{reset}.%B%F{red}zsh%#%F{reset}%b)
-                            ;;
-                        3)
-                            p3=%Bzsh%#%b
-                            ;;
-                    esac
-                }
-                autoload -Uz vcs_info
-                precmd_vcs_info() { vcs_info }
-                precmd_functions+=( precmd_vcs_info )
-                setopt prompt_subst
-                zstyle ':vcs_info:hg:*'  formats '%F{240}hg:(%b)%r%f'
-                zstyle ':vcs_info:git:*' formats '%F{240}git:(%b)%r%f'
-                zstyle ':vcs_info:*' enable hg git
-                export PROMPT=$'$p1 $p2 \ \$vcs_info_msg_0_\n$p3 '
-
-                # Show the exit code and the current sub-process jobs inside the RPROMPT
-                # but only when the shell is not used inside Emacs or used inside an Emacs vterm shell.
-                if [[ -z "$INSIDE_EMACS" ]] || [[ -n "$EMACS_VTERM_PATH" ]] ; then
-                    #          exit code: value x on failure  #jobs when more than 1
-                    RPROMPT=$'%(?.. %? %F{red}%B⨯%b%F{reset})%(1j. %j %F{yellow}%B⚙%b%F{reset}. %F{cyan}${elapsed} %{$reset_color%})'
-                fi
-                ;;
-
-            * )
-                # Default (also model 1)
-                export PROMPT=$'$p1 $p2 '
-
-                # Note that the prompt starts with a '>', the exit code and a '@'.  It is
-                # therefore possible to create a regexp that identifies a prompt line.
-                #
-                # That is useful inside Emacs (in pel-shell-prompt-line-regexp) and inside
-                # scripts that can identify consecutive prompts from a log and then compute
-                # the elapsed time for a given command.
-                if [ -z $INSIDE_EMACS ]; then
-                    # Unless inside Emacs, display full path at right
-                    # followed by Git information if inside a Git repo directory.
-                    # This is shown only if there is space in the window.
-                    # The info can be shown in term-mode but not in shell-mode (I don't know why).
-                    # Inside Emacs it's not that useful anyway because Emacs can display that information.
-                    autoload -Uz vcs_info
-                    precmd_vcs_info() { vcs_info }
-                    precmd_functions+=( precmd_vcs_info )
-                    setopt prompt_subst
-                    RPROMPT=%B%~%b\ \$vcs_info_msg_0_
-                    zstyle ':vcs_info:hg:*'  formats 'hg:%F{240}(%b)%r%f'
-                    zstyle ':vcs_info:git:*' formats '%F{240}(%b)%r%f'
-                    zstyle ':vcs_info:*' enable hg git
-                fi
-                ;;
-        esac
-    fi
-}
-
-# Activate selected prompt
-usrhome-select-zsh-prompt
-
-# ----------------------------------------------------------------------------
-# Topic: emacs-eat integration
-# ----------------------------
-
-if [ "${INSIDE_EMACS/*,/}" = "eat" ] && [ -n "$EAT_SHELL_INTEGRATION_DIR" ]; then
-    if [ -d "$EAT_SHELL_INTEGRATION_DIR" ]; then
-        echo ".  Activating emacs-eat integration."
-        . "$EAT_SHELL_INTEGRATION_DIR/zsh"
-    fi
-fi
-
-# Topic: Title
-# ------------
-# Define set_title() and ssh4__remote()
-. "$USRHOME_DIR/ibin/setfor-zsh-common"
 
 # ----------------------------------------------------------------------------
 # Source User Extra zshrc if it exists
@@ -314,20 +161,16 @@ fi
 #
 user_zshrc="$USRHOME_DIR_USRCFG/do-user-zshrc.zsh"
 if [ -e "$user_zshrc" ]; then
+    #shellcheck disable=SC1090 # Do not attempt to parse user file.
     . "$user_zshrc"
 else
-    printf -- "\
-***USRHOME WARNING!!*********************************************
-Cannot find the user's Z shell configuration file!
- Expected file: %s
- Please write it, use the template example as basis.
- The template is: %s
-
- Proceeding without user-specific configuration.
-  USRHOME specific commands and prompts are available
-  with default settings.
-***************************************************************
-"  "$user_zshrc" "$USRHOME_DIR/template/usrcfg/do-user-zshrc.zsh"
+    # shellcheck source=../ibin/xtra/print-utilities.sh
+    . "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
+    usrhome_printf_error "Cannot find the user's Z shell configuration file!
+\t Expected file: %s
+\t Please write it, use the template example as basis.
+\t The template is: %s
+" "$user_zshrc" "$USRHOME_DIR/template/usrcfg/do-user-zshrc.zsh"
 fi
 unset user_zshrc
 # ----------------------------------------------------------------------------

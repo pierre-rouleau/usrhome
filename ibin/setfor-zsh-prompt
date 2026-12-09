@@ -1,0 +1,251 @@
+# Sourced script: setfor-zsh-prompt  -*- mode: sh; -*-
+# shellcheck shell=sh
+#
+# Purpose   : Set PROMPT system for the Z shell.
+# Created   : Tuesday, December  8 2026.
+# Author    : Pierre Rouleau <prouleau001@gmail.com>
+# Time-stamp: <2026-12-08 14:37:43 EST, updated by Pierre Rouleau>
+# ----------------------------------------------------------------------------
+# Module Description
+# ------------------
+#
+# Set the Prompt for the Z shell.
+
+
+# ----------------------------------------------------------------------------
+# Dependencies
+# ------------
+#
+# The Z shell
+
+
+# ----------------------------------------------------------------------------
+# Code
+# ----
+#
+#
+
+# Topic: Prompt
+# -------------
+
+# To measure and display execution time of commands in milliseconds
+# and print it inside the RPROMPT in hours, minutes, seconds, milliseconds
+# with only what is relevant.  The very first time, nothing is printed.
+
+
+# In the Z shell (Zsh), preexec is a special hook function that automatically
+# runs immediately after you press Enter on a command, right before that
+# command actually executes.
+#
+# When Zsh triggers preexec, it automatically passes three positional
+# arguments into the function:
+#
+# • $1 (Typed string). The exact, unexpanded string you typed at the prompt
+#      (provided the history mechanism is active; otherwise, it is empty).
+#
+# • $2 (Shortened command). A single-line, size-limited version of the actual command
+#      about to run, with aliases expanded and large blocks like function bodies omitted.
+#
+# • $3 (Full command). The complete, expanded text of the command that will be executed
+#
+preexec()
+{
+    # shellcheck disable=SC1083 # zsh syntax not supported by shellcheck
+    timer=$(($(print -P %D{%s%6.})/1000))
+}
+
+
+# The precmd function is a special hook function that automatically executes
+# right before each new command prompt is displayed.
+#
+# While preexec fires right before a command runs, precmd fires right after
+# that command finishes (or whenever you press Enter on an empty line),
+# resetting the stage for your next input.
+#
+precmd()
+{
+    if [ $timer ]; then
+        # get time with millisecond resolution
+        # shellcheck disable=SC1083 # zsh syntax not supported by shellcheck
+        now=$(($(print -P %D{%s%6.})/1000))
+
+        # compute time elements
+        local e_ms=$(($now-$timer))
+        local e_s=$((e_ms / 1000))
+        local ms=$((e_ms % 1000))
+        local s=$((e_s % 60))
+        local m=$(((e_s / 60) % 60))
+        local h=$((e_s / 3600))
+
+        # Format elapsed according to the elapsed time elements
+        if   ((h > 0)); then elapsed=${h}h${m}m${s}s                      # example: 1h2m3s
+        elif ((m > 0)); then elapsed=${m}m${s}.$(printf $(($ms / 100)))s  # example: 1m12.3s
+        elif ((s > 9)); then elapsed=${s}.$(printf %02d $(($ms / 10)))s   # example: 12.34s
+        elif ((s > 0)); then elapsed=${s}.$(printf %03d $ms)s             # example: 1.234s
+        else elapsed=${ms}ms
+        fi
+        unset timer
+    fi
+}
+
+# ----------------------------------------------------------------------------
+
+# - Use PROMPT instead of PS1
+# - Use RPROMPT to get a git status on the right side.
+
+# It would be possible to display a prompt on 2 lines with the following:
+#     precmd() { print -rP "%B%? [%D{%H:%M:%S}] L:%L %n@%m:%~ %#%b " }
+#     export PROMPT=""
+#
+# A new line can also be placed in the prompt with: $'\n'
+# Both work but does not render properly inside Emacs pel-shell.
+# It also prints the right side info on the second line.
+
+# A better way is to display the path in the left side, but limited to the
+# last 2 directory names in the path.  And then print the complete path inside
+# the right side of the prompt, in bold, followed by a VCS status for Git.
+# This way, on the left side prompt, I can print:
+#
+# - The value of last command exit code: %?
+# - Time in 24-hour [hh:mm:ss] format:   [%D{%H:%M:%S}]
+# - Shell nesting level:                 %L
+# - User name                            %n
+# - Host name                            %m
+# - last 2 components of pwd             %2~
+# - % for normal prompt, # for sudo      %#
+# - all of the above in bold: %B ... %b
+
+# Dynamically change prompt.
+# Support "$USRHOME_DIR/ibin/setfor-prompt-model-to":
+#  Use  $USRHOME_PROMPT_MODEL_OVERRIDE if it exists,
+#   otherwise use $USRHOME_PROMPT_MODEL.
+
+usrhome-select-zsh-prompt()
+{
+    # To support Emacs Tramp (which sets TERM to "dumb", use a very simple prompt
+    # to avoid confusing Tramp's prompt parsing.
+    # However, when the shell is running inside Emacs don't do it as it may be
+    # the shell-mode buffer.
+    if [ "$TERM" = "dumb" ] && [ -z "$INSIDE_EMACS" ] ; then
+        PS1='$ '
+        export PS1
+        PROMPT='$ '
+        export PROMPT
+    else
+
+        p1=$'>%?@%B%D{%H:%M:%S} L%L'
+
+        if [ "$USRHOME_PROMPT_SHOW_USR_HOST" = "1" ]; then
+            p2=$'%n@%m:[%~%b]'
+        else
+            p2=$'[%~%b]'
+        fi
+
+        if [ -n "$USRHOME_PROMPT_MODEL_OVERRIDE" ]; then
+            model="$USRHOME_PROMPT_MODEL_OVERRIDE"
+        else
+            model="$USRHOME_PROMPT_MODEL"
+        fi
+        case "$model" in
+            0 )
+                # This is a special case.
+                #
+                # - If the user file "$USRHOME_DIR_USRCFG/do-user-zshrc.zsh"
+                #   defines a complex prompt that must be re-loaded with a
+                #   shell restart, then it must identify it by defining the
+                #   USRHOME_PROMPT_MODEL_REQUIRES_RESTART and set its value
+                #   to the shell model value; which is 0 in this case.
+                #   When this is the case no prompt definition logic is
+                #   provided here, but the setfor-prompt-model-to checks the
+                #   USRHOME_PROMPT_MODEL_REQUIRES_RESTART value and restart
+                #   the shell.
+                # - If the user configuration file does not set the
+                #   USRHOME_PROMPT_MODEL_REQUIRES_RESTART envvar, then
+                #   this code sets a simple prompt for zsh.
+                #
+                # NOTE: USRHOME_PROMPT_MODEL_REQUIRES_RESTART represents
+                #       the prompt number that requires a shell restart.
+                #       It is either not defined or set to a value.
+                #       - When not defined or set to any value but 0, then prompt 0
+                #         is a simple assignment to the PROMPT variable.
+                #       - If it is set to 0 by "$USRHOME_DIR_USRCFG/do-user-zshrc.sh"
+                #         then it means that file defines the logic for the prompt
+                #         and the shell must be restarted to execute the code inside
+                #         "$USRHOME_DIR_USRCFG/do-user-zshrc.sh"
+                if [ -z "$USRHOME_PROMPT_MODEL_REQUIRES_RESTART" ] || [ ! "$USRHOME_PROMPT_MODEL_REQUIRES_RESTART" = "0" ]; then
+                    export PROMPT='%n@%m %1~ :zsh%# '
+                fi
+                ;;
+
+            2 | 3 )
+                # Select tail end of prompt.
+                # Model 2: print zsh followed by % or #, in bold and in color:
+                #          - user mode: green when last command succeeded,  bold red otherwise.
+                #          - root     : magenta when last command succeeded, bold red otherwise.
+                # Model 3: print zsh followed by % or # in bold
+                # shellcheck disable=all # shellcheck does not support zsh syntax.
+                {
+                    case "$model" in
+                        2)
+                            p3=%(?.%F{%(#.magenta.green)}zsh%#%F{reset}.%B%F{red}zsh%#%F{reset}%b)
+                            ;;
+                        3)
+                            p3=%Bzsh%#%b
+                            ;;
+                    esac
+                }
+                autoload -Uz vcs_info
+                precmd_vcs_info() { vcs_info }
+                precmd_functions+=( precmd_vcs_info )
+                setopt prompt_subst
+                zstyle ':vcs_info:hg:*'  formats '%F{240}hg:(%b)%r%f'
+                zstyle ':vcs_info:git:*' formats '%F{240}git:(%b)%r%f'
+                zstyle ':vcs_info:*' enable hg git
+                export PROMPT=$'$p1 $p2 \ \$vcs_info_msg_0_\n$p3 '
+
+                # Show the exit code and the current sub-process jobs inside the RPROMPT
+                # but only when the shell is not used inside Emacs or used inside an Emacs vterm shell.
+                if [[ -z "$INSIDE_EMACS" ]] || [[ -n "$EMACS_VTERM_PATH" ]] ; then
+                    #          exit code: value x on failure  #jobs when more than 1
+                    RPROMPT=$'%(?.. %? %F{red}%B⨯%b%F{reset})%(1j. %j %F{yellow}%B⚙%b%F{reset}. %F{cyan}${elapsed} %{$reset_color%})'
+                fi
+                ;;
+
+            * )
+                # Default (also model 1)
+                export PROMPT=$'$p1 $p2 '
+
+                # Note that the prompt starts with a '>', the exit code and a '@'.  It is
+                # therefore possible to create a regexp that identifies a prompt line.
+                #
+                # That is useful inside Emacs (in pel-shell-prompt-line-regexp) and inside
+                # scripts that can identify consecutive prompts from a log and then compute
+                # the elapsed time for a given command.
+                if [ -z $INSIDE_EMACS ]; then
+                    # Unless inside Emacs, display full path at right
+                    # followed by Git information if inside a Git repo directory.
+                    # This is shown only if there is space in the window.
+                    # The info can be shown in term-mode but not in shell-mode (I don't know why).
+                    # Inside Emacs it's not that useful anyway because Emacs can display that information.
+                    autoload -Uz vcs_info
+                    precmd_vcs_info() { vcs_info }
+                    precmd_functions+=( precmd_vcs_info )
+                    setopt prompt_subst
+                    RPROMPT=%B%~%b\ \$vcs_info_msg_0_
+                    zstyle ':vcs_info:hg:*'  formats 'hg:%F{240}(%b)%r%f'
+                    zstyle ':vcs_info:git:*' formats '%F{240}(%b)%r%f'
+                    zstyle ':vcs_info:*' enable hg git
+                fi
+                ;;
+        esac
+    fi
+}
+
+# ----------------------------------------------------------------------------
+# Activate selected prompt
+usrhome-select-zsh-prompt
+
+# ----------------------------------------------------------------------------
+#  Local Variables:
+#  sh-shell: sh
+#  End:

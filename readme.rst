@@ -373,7 +373,7 @@ exposure window of external binaries.
 **PATH Sanitization**
 
 USRHOME loads ``ibin/xtra/sanitize-path-posix.sh`` through its alias
-setup.  The file defines ``_usrhome_sanitize_path``.  If loading succeeds,
+setup.  The file defines ``usrhome_sanitize_path``.  If loading succeeds,
 alias setup defines `sanitize-path`_.  Loading alone does not sanitize PATH.
 
 Zsh startup attempts to sanitize PATH.  Bash startup attempts to sanitize
@@ -480,6 +480,55 @@ content inside the corresponding files inside the usrcfg directory.
 
 You can also take a look at the other example files located in the `usrhome/template`_
 directory and use ideas from there.
+
+
+Complete USRHOME Installation - update usrcfg files
+---------------------------------------------------
+
+Update the following files located inside the usrcfg directory:
+
+usrcfg/setfor-all-config.sh
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+USRHOME installation created this file.  This is where you can add your
+own shell agnostic logic to your environment.
+Place that logic under the section titled ``Code : MODIFY IT TO SUIT YOUR NEEDS.``.
+
+All code placed here **must** be POSIX compliant.
+
+
+usrcfg/setfor-all-path.sh
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+If you need to modify the PATH used by one or several of the shells supported
+by USRHOME, create this file and add logic to modify the PATH.  Once it is
+modified your code must export PATH.
+
+Your code can use the ``USRHOME_SHELL`` to identify the shell and select which
+shell will have its PATH updated.  The code must be POSIX compliant.  You can
+use a case statement over the value of ``USRHOME_SHELL``.  This variable
+is initialized by the code in the USRHOME `ibin/which-shell`_.  Look at the
+source code to see what values are supported.
+
+
+Complete USRHOME Installation in macOS
+--------------------------------------
+
+Complete USRHOME installation for macOS Z shell
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Complete USRHOME installation for macOS Bash
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Complete USRHOME installation for macOS Korn Shell
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Complete USRHOME installation for macOS Yash
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+Complete USRHOME Installation in Linux
+--------------------------------------
 
 .. ---------------------------------------------------------------------------
 
@@ -1245,13 +1294,17 @@ USRHOME Command Name               Description
 
                                    This is an alias to `bin/showpath`_
 
+`path-len`_                        Count and print the number of entries in PATH.
+
+                                   This is an alias to ``path_len``.
+
 `usrhome-switch-path`_             Modify PATH.  Swap current PATH with the value stored inside the
                                    ``USRHOME_ORIGINAL_PATH`` environment variable.  This is set to
                                    PATH value the system had inside the shell before USRHOME
                                    added support for itself and other tools.
 
 `sanitize-path`_ [VARIABLE]        Sanitize a PATH-like variable in the current shell.
-                                   The alias calls ``_usrhome_sanitize_path``.  The default
+                                   The alias calls ``usrhome_sanitize_path``.  The default
                                    variable is PATH.  The named variable must be set and
                                    writable.  The command removes leading whitespace from
                                    entries, removes duplicates while keeping the first
@@ -1285,7 +1338,7 @@ USRHOME Command Name               Description
 
                                    The command is silent if the value is valid and has not been modified.
 
-                                   This is a `alias for _usrhome_sanitize_path`_.
+                                   This is a `alias for usrhome_sanitize_path`_.
 ================================== ================================================================
 
 
@@ -4260,7 +4313,7 @@ Thanks!
 .. _setenv:                               ibin/setfor-alias#L434
 .. _clrenv:                               ibin/setfor-alias#L470
 .. _add-to-path:                          ibin/setfor-alias#L512
-.. _alias for _usrhome_sanitize_path:     ibin/setfor-alias#L572
+.. _alias for usrhome_sanitize_path:      ibin/setfor-alias#L572
 .. _usrhome:                              ibin/setfor-alias#L601
 .. _usrcfg:                               ibin/setfor-alias#L602
 .. _cdv:                                  ibin/setfor-alias#L626
@@ -4287,8 +4340,9 @@ Thanks!
 .. _prepend-to-path:                      ibin/setfor-alias#L957
 .. _manpath-extend:                       ibin/setfor-alias#L1048
 .. _to ibin/envfor-mk-diffo:              ibin/setfor-alias#L1059
-.. _append_to_path:                       ibin/setfor-path#L40
-.. _prepend_to_path:                      ibin/setfor-path#L88
+.. _append_to_path:                       ibin/setfor-path#L85
+.. _prepend_to_path:                      ibin/setfor-path#L132
+.. _path-len:                             ibin/setfor-path#L186
 .. _Dired:      https://pierre-rouleau.github.io/pel/pel-table-based-documentation1/mode-dired.pdf
 .. _use-git-extra:    ibin/envfor-git-extra
 ..                    setfor-alias#L906
@@ -4321,6 +4375,7 @@ Thanks!
 .. _oksh: https://github.com/ibara/oksh
 .. _Korn shells: https://en.wikipedia.org/wiki/KornShell
 .. _Bash: https://en.wikipedia.org/wiki/Bash_(Unix_shell)
+.. _ibin/which-shell:  ibin/which-shell
 
 
 .. ---------------------------------------------------------------------------

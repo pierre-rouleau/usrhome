@@ -5,7 +5,7 @@
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
 # Copyright (C) 2024-2026 by Pierre Rouleau
 # Created   : Monday, March 18 2024.
-# Time-stamp: <2026-11-17 15:25:58 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-08 17:06:46 EST, updated by Pierre Rouleau>
 #
 # ----------------------------------------------------------------------------
 # Module Description
@@ -34,7 +34,9 @@
 # Trace Execution of Z Shell configuration files if required
 # ----------------------------------------------------------
 
-usrhome_trace_in "~/.zprofile --> \$USRHOME_DIR/dot/zprofile.zsh : [\$0 : $0], \$SHELL : $SHELL"
+#echo "🚧🚧 2a: PATH: $PATH"
+
+usrhome_trace_in "~/.zprofile --> \$USRHOME_DIR/dot/zprofile.zsh : [\$0 : $0], SHELL: $SHELL"
 
 # Inform other files the shell configuration is done during the setup of a login shell.
 USRHOME__IN_LOGIN=1
@@ -49,6 +51,8 @@ USRHOME__IN_LOGIN=1
 # shellcheck source=../ibin/setfor-path
 . "$USRHOME_DIR/ibin/setfor-path"
 
+#echo "🚧🚧 2b: PATH: $PATH"
+
 # ----------------------------------------------------------------------------
 # Source User Extra zprofile if it exists
 # ------------------------------------
@@ -56,6 +60,8 @@ user_zprofile="$USRHOME_DIR_USRCFG/do-user-zprofile.zsh"
 if [[ -f "$user_zprofile" ]]; then
     . "$user_zprofile"
 fi
+#echo "🚧🚧 2c: PATH: $PATH"
+
 unset user_zprofile
 
 # ----------------------------------------------------------------------------
