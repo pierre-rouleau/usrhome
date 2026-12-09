@@ -4,7 +4,7 @@
 # Purpose   : ~/.kshrc file for USRHOME.
 # Created   : Thursday, November 26 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-01 20:28:39 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-09 10:45:32 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -123,8 +123,8 @@ if ! . "$USRHOME_DIR/ibin/setfor-path"; then
     return 1
 fi
 
-if command -v _usrhome_sanitize_path >/dev/null 2>&1; then
-    _usrhome_sanitize_path || :
+if command -v usrhome_sanitize_path >/dev/null 2>&1; then
+    usrhome_sanitize_path || :
 else
     printf '%s\n' 'USRHOME: PATH sanitizer is unavailable.' >&2
 fi

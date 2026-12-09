@@ -5,7 +5,7 @@
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
 # Copyright (C) 2024, 2026 by Pierre Rouleau
 # Created   : Monday, April  8 2024.
-# Time-stamp: <2026-12-08 17:04:10 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-09 10:45:04 EST, updated by Pierre Rouleau>
 #
 # ----------------------------------------------------------------------------
 # Module Description
@@ -164,7 +164,7 @@ fi
 #
 # shellcheck source=../ibin/setfor-bash-alias
 . "$USRHOME_DIR/ibin/setfor-bash-alias"
-# The above also sources ibin/setfor-alias which defines _usrhome_sanitize_path.
+# The above also sources ibin/setfor-alias which defines usrhome_sanitize_path.
 
 # ----------------------------------------------------------------------------
 # 6 - Update Path in sub-shells if not already done
@@ -185,7 +185,7 @@ if [ -z "$USRHOME__IN_LOGIN" ] || [ "$USRHOME_CONFIG_AT_LOGIN" = "1" ]; then
     #
     # Attempt to sanitize PATH.  On failure it will print a warning .
     # If that occurs, continue configuring the shell.
-    _usrhome_sanitize_path || :
+    usrhome_sanitize_path || :
 fi
 
 # ----------------------------------------------------------------------------

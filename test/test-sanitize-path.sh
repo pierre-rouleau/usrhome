@@ -3,7 +3,7 @@
 # Purpose   : Test $USRHOME_DIR/ibin/xtra/sanitize-path-posix.sh
 # Created   : Sunday, November 08 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-08 09:07:35 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-09 10:51:04 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 #
 # Run from the repository root with the shell to test.
@@ -67,13 +67,13 @@ run_case() {
         esac
 
         if [ "$6" = default ]; then
-            if _usrhome_sanitize_path; then
+            if usrhome_sanitize_path; then
                 _test_status=0
             else
                 _test_status=$?
             fi
         else
-            if _usrhome_sanitize_path "$2"; then
+            if usrhome_sanitize_path "$2"; then
                 _test_status=0
             else
                 _test_status=$?
@@ -96,7 +96,7 @@ run_case() {
 
         # A successful result must not change on a second call.
         if [ "$_test_status" -eq 0 ]; then
-            if _usrhome_sanitize_path "$2"; then
+            if usrhome_sanitize_path "$2"; then
                 :
             else
                 command -p printf '%s\n' '  second call failed' >&2
@@ -154,7 +154,7 @@ run_rejection() {
                 ;;
         esac
 
-        if _usrhome_sanitize_path "$@"; then
+        if usrhome_sanitize_path "$@"; then
             _test_status=0
         else
             _test_status=$?
@@ -253,7 +253,7 @@ case $_test_child in
         if (
             unset CPATH
             CPATH='/abc::/def'
-            if ! _usrhome_sanitize_path CPATH; then
+            if ! usrhome_sanitize_path CPATH; then
                 exit 1
             fi
             # shellcheck disable=SC2016 # no need for expansion
@@ -268,7 +268,7 @@ case $_test_child in
         if (
             unset MANPATH
             MANPATH=':'
-            if ! _usrhome_sanitize_path MANPATH; then
+            if ! usrhome_sanitize_path MANPATH; then
                 exit 1
             fi
             # shellcheck disable=SC2016 # no need for expansion

@@ -4,7 +4,7 @@
 # Purpose   : Set basic POSIX shell environment for USRHOME.
 # Created   : Monday, November 30 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-08 08:54:16 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-09 10:48:20 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -81,8 +81,8 @@ usrhome_trace_in "\$USRHOME_DIR/ibin/envfor-posix-shell"
 # shellcheck source=../ibin/setfor-path
 . "$USRHOME_DIR/ibin/setfor-path"
 
-# Set the alias, define _usrhome_sanitize_path
-# --------------------------------------------
+# Set the alias, define usrhome_sanitize_path
+# -------------------------------------------
 # shellcheck source=../ibin/setfor-alias
 . "$USRHOME_DIR/ibin/setfor-alias"
 
@@ -92,7 +92,7 @@ usrhome_trace_in "\$USRHOME_DIR/ibin/envfor-posix-shell"
 #
 # Attempt to sanitize PATH.  On failure it will print a warning .
 # If that occurs, continue configuring the shell.
-_usrhome_sanitize_path || :
+usrhome_sanitize_path || :
 
 
 # shellcheck source=../ibin/setfor-posix-prompt

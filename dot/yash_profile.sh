@@ -4,7 +4,7 @@
 # Purpose   : USRHOME ~/.yash_profile: login startup for the yash shell.
 # Created   : Wednesday, December  2 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-08 08:41:03 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-09 13:44:26 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -25,10 +25,10 @@
 #
 #
 
-# 1 - Prevent multiple sourcing of this file
-# ------------------------------------------
+# 1 - Prevent multiple sourcing of this file in the current process
+# -----------------------------------------------------------------
 #
-# Guard against double-sourcing within the same shell process
+# Guard against double-sourcing within the *same* shell process.
 if [ -n "${USRHOME__YASH_PROFILE_SOURCED:-}" ]; then
     return 0
 fi
@@ -69,16 +69,19 @@ esac
 if [ -z "${USRHOME_DIR-}" ]; then
     if ! command -v readlink >/dev/null 2>&1; then
         printf '%s\n' 'USRHOME: readlink is required to resolve ~/.profile.' >&2
+        unset USRHOME__YASH_PROFILE_SOURCED
         return 1
     fi
     if ! _uh_yash_profile=$(readlink "$HOME/.yash_profile"); then
         printf '%s\n' '*** ERROR: USRHOME: cannot read the expected ~/.yash_profile symlink.' >&2
+        unset USRHOME__YASH_PROFILE_SOURCED
         return 1
     fi
     case $_uh_yash_profile in
         /*/dot/yash_profile.sh) ;;
         *)
             printf '%s\n' '*** ERROR: USRHOME: ~/.yash_profile must link to an absolute usrhome/dot/yash_profile.sh path.' >&2
+            unset USRHOME__YASH_PROFILE_SOURCED
             return 1
             ;;
     esac
@@ -168,13 +171,28 @@ fi
 . "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
 
 # ----------------------------------------------------------------------------
-# 8 - Load Yash-specific login user configuration if present
+# 8 - Configure PATH if the user enabled login configuration.
+# -----------------------------------------------------------
+#
+if [ "${USRHOME_CONFIG_AT_LOGIN-}" = 1 ]; then
+    # shellcheck source=../ibin/setfor-path
+    . "$USRHOME_DIR/ibin/setfor-path"
+fi
 
+# ----------------------------------------------------------------------------
+# 9 - Load Yash-specific login user configuration if present
+# ----------------------------------------------------------
+#
 if [ -r "$USRHOME_DIR_USRCFG/do-user-yash_profile.yash" ]; then
     # shellcheck disable=SC1091 # Do not depend on presence of user file.
     . "$USRHOME_DIR_USRCFG/do-user-yash_profile.yash"
 fi
 
+# ----------------------------------------------------------------------------
+# Cleanup
+
+usrhome_trace_out
+unset USRHOME__IN_LOGIN
 # ----------------------------------------------------------------------------
 # Local Variables:
 # sh-shell: sh

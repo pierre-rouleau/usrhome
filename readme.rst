@@ -373,7 +373,7 @@ exposure window of external binaries.
 **PATH Sanitization**
 
 USRHOME loads ``ibin/xtra/sanitize-path-posix.sh`` through its alias
-setup.  The file defines ``_usrhome_sanitize_path``.  If loading succeeds,
+setup.  The file defines ``usrhome_sanitize_path``.  If loading succeeds,
 alias setup defines `sanitize-path`_.  Loading alone does not sanitize PATH.
 
 Zsh startup attempts to sanitize PATH.  Bash startup attempts to sanitize
@@ -1265,13 +1265,17 @@ USRHOME Command Name               Description
 
                                    This is an alias to `bin/showpath`_
 
+`path-len`_                        Count and print the number of entries in PATH.
+
+                                   This is an alias to ``path_len``.
+
 `usrhome-switch-path`_             Modify PATH.  Swap current PATH with the value stored inside the
                                    ``USRHOME_ORIGINAL_PATH`` environment variable.  This is set to
                                    PATH value the system had inside the shell before USRHOME
                                    added support for itself and other tools.
 
 `sanitize-path`_ [VARIABLE]        Sanitize a PATH-like variable in the current shell.
-                                   The alias calls ``_usrhome_sanitize_path``.  The default
+                                   The alias calls ``usrhome_sanitize_path``.  The default
                                    variable is PATH.  The named variable must be set and
                                    writable.  The command removes leading whitespace from
                                    entries, removes duplicates while keeping the first
@@ -1305,7 +1309,7 @@ USRHOME Command Name               Description
 
                                    The command is silent if the value is valid and has not been modified.
 
-                                   This is a `alias for _usrhome_sanitize_path`_.
+                                   This is a `alias for usrhome_sanitize_path`_.
 ================================== ================================================================
 
 
@@ -4280,7 +4284,7 @@ Thanks!
 .. _setenv:                               ibin/setfor-alias#L434
 .. _clrenv:                               ibin/setfor-alias#L470
 .. _add-to-path:                          ibin/setfor-alias#L512
-.. _alias for _usrhome_sanitize_path:     ibin/setfor-alias#L572
+.. _alias for usrhome_sanitize_path:      ibin/setfor-alias#L572
 .. _usrhome:                              ibin/setfor-alias#L601
 .. _usrcfg:                               ibin/setfor-alias#L602
 .. _cdv:                                  ibin/setfor-alias#L626
@@ -4307,8 +4311,9 @@ Thanks!
 .. _prepend-to-path:                      ibin/setfor-alias#L957
 .. _manpath-extend:                       ibin/setfor-alias#L1048
 .. _to ibin/envfor-mk-diffo:              ibin/setfor-alias#L1059
-.. _append_to_path:                       ibin/setfor-path#L40
-.. _prepend_to_path:                      ibin/setfor-path#L88
+.. _append_to_path:                       ibin/setfor-path#L85
+.. _prepend_to_path:                      ibin/setfor-path#L132
+.. _path-len:                             ibin/setfor-path#L186
 .. _Dired:      https://pierre-rouleau.github.io/pel/pel-table-based-documentation1/mode-dired.pdf
 .. _use-git-extra:    ibin/envfor-git-extra
 ..                    setfor-alias#L906

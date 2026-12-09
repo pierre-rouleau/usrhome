@@ -5,7 +5,7 @@
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
 # Copyright (C) 2024-2026 by Pierre Rouleau
 # Created   : Monday, March 18 2024.
-# Time-stamp: <2026-12-08 17:04:08 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-09 10:46:12 EST, updated by Pierre Rouleau>
 #
 # ----------------------------------------------------------------------------
 # Module Description
@@ -79,7 +79,7 @@ usrhome_trace_in "~/.zshrc    --> \$USRHOME_DIR/dot/zshrc.zsh"
 #
 # shellcheck source=../ibin/setfor-zsh-alias
 . "$USRHOME_DIR/ibin/setfor-zsh-alias"
-# The above also sources ibin/setfor-alias which defines _usrhome_sanitize_path
+# The above also sources ibin/setfor-alias which defines usrhome_sanitize_path
 
 # ----------------------------------------------------------------------------
 # 6 - Update Path in sub-shells if not already done
@@ -94,7 +94,7 @@ usrhome_trace_in "~/.zshrc    --> \$USRHOME_DIR/dot/zshrc.zsh"
 #
 # Attempt to sanitize PATH.  On failure it will print a warning .
 # If that occurs, continue configuring the shell.
-_usrhome_sanitize_path || :
+usrhome_sanitize_path || :
 
 
 # ----------------------------------------------------------------------------

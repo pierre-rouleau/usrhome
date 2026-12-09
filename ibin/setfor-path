@@ -4,21 +4,62 @@
 # Purpose   : Add USRHOME directories to PATH.
 # Created   : Saturday, March 30 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-07 22:32:54 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-09 10:24:55 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
 #
-# Update PATH to include the USRHOME directory and, optionally,
-# the directories required for Homebrew directories as requested
-# by the user persistent configuration.  Remember original PATH inside
-# USRHOME_ORIGINAL_PATH
+# This file control several aspects of USRHOME:
+#
+# 1- Path Management
+# ------------------
+#
+# The logic controls the value of the PATH environment variable used by all
+# shells supported by USRHOME.  It updates PATH to provide support for:
+#
+# - Homebrew when USRHOME_USE_HOMEBREW is set to 1 (as requested by the user's
+#   $USRHOME_DIR_USRCFG/setfor-all-config.sh file.
+# - USRHOME/bin utilities,
+# - the user's PATH modifications identified by the $USRHOME_DIR_USRCFG/setfor-all-path.sh
+#   file if it exists.  That file can adapt the changes to any of the shells
+#   supported by USRHOME based on the value of USRHOME_SHELL.
+#
+# It stores the original PATH value inside USRHOME_ORIGINAL_PATH.
+#
+# The file defines the following helper utilities:
+#
+# - append_to_path()       -- Append 1 or several directories to PATH
+# - prepend_to_path()      -- Prepend 1 or several directories to PATH
+# - path_len()             -- Count and print directories in PATH. Alias: path-len
+# - usrhome_switch_path()  -- Exchange PATH and USRHOME_ORIGINAL_PATH values
+#
+# These utilities can be used inside $USRHOME_DIR_USRCFG/setfor-all-path.sh
+#
+# 2 - Shell Age
+# -------------
+#
+# Initialize the USRHOME variable that store time when the shell was created,
+# allowing the shell-age utility to display the age of the current shell.
+#
+# 3 - Pike Support
+# ----------------
+#
+# Detects presence of Pike, showing it is available if USRHOME_USE_PIKE was
+# set to 1 by the user's $USRHOME_DIR_USRCFG/setfor-all-config.sh file.
+# If Pike is requested but not present, the code resets the variable to 0 and
+# prints an error message.
+#
+# 4 - Basic security check
+# ------------------------
+#
+# The code does some basic security checks and prints warning messages
+# when something is detected. The checks are very basic.
 
 # ----------------------------------------------------------------------------
 # Dependencies
 # ------------
 #
-#
+# POSIX shell
 
 # ----------------------------------------------------------------------------
 # Code
@@ -31,14 +72,17 @@ usrhome_trace_in "\$USRHOME_DIR/ibin/setfor-path"
 # Topic: PATH management
 # ----------------------
 #
-# Define functions that append and prepend directories to PATH
+# Define functions that append and prepend one or several directories to the PATH
+# environment variable.  The functions take one argument: it can be a single absolute
+# directory or a list of colon-separated absolute directories.
+#
+# The functions do not export the new PATH value, the caller code must do it.
 
 # POSIX-compliant function to append to PATH uniquely
 # - Tilde (~) is NOT expanded inside the argument; pass "$HOME/bin"
 #   instead of "~/bin", or let the shell expand ~ before the call.
 # - Does not export PATH.  Caller must do it.
-append_to_path()
-{
+append_to_path() {
     # Detect outside use of variables used here.
     if [ "${_usrhome_remainder+x}" = x ] ||
            [ "${_usrhome_dir+x}" = x ]; then
@@ -85,8 +129,7 @@ append_to_path()
 # - Tilde (~) is NOT expanded inside the argument; pass "$HOME/bin"
 #   instead of "~/bin", or let the shell expand ~ before the call.
 # - Does not export PATH.  Caller must do it.
-prepend_to_path()
-{
+prepend_to_path() {
     # Detect outside use of variables used here.
     if [ "${_usrhome_remainder+x}" = x ] ||
            [ "${_usrhome_dir+x}" = x ] ||
@@ -136,6 +179,24 @@ prepend_to_path()
 
     unset _usrhome_remainder _usrhome_dir _usrhome_prefix
 }
+
+
+# Count and print the number of entries inside the PATH
+#
+path_len() {
+  [ -z "$PATH" ] && { printf '0\n'; return; }
+
+  _p="$PATH:"
+  _count=0
+  while [ -n "$_p" ]; do
+    _count=$((_count + 1))
+    _p="${_p#*:}"
+  done
+  unset _p
+  printf '%d\n' "$_count"
+  unset _count
+}
+alias path-len=path_len
 
 # ----------------------------------------------------------------------------
 
@@ -238,10 +299,19 @@ if [ -z "$USRHOME__IN_LOGIN" ] || [ "$USRHOME_CONFIG_AT_LOGIN" = "1" ]; then
         # Check and report if there are any security issues
         usrhome_security_check
     fi
+    # Optional user PATH configuration.  That file must export PATH
+    if [ -n "${USRHOME_DIR_USRCFG:-}" ] && [ -r "$USRHOME_DIR_USRCFG/setfor-all-path.sh" ]; then
+        # shellcheck disable=SC1091 # do not follow user file
+        . "$USRHOME_DIR_USRCFG/setfor-all-path.sh"
+    fi
 
     # ----------------------------------------------------------------------------
     # Topic: Shell Age
     # ----------------
+    #
+    # Set the following values needed by $USRHOME_DIR/bin/shell-age :
+    # - USRHOME_SHELL_OPEN_DATE
+    # - USRHOME_SHELL_OPEN_TIME
 
     USRHOME_SHELL_OPEN_DATE="$(date)"
     export USRHOME_SHELL_OPEN_DATE
