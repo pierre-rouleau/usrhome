@@ -4,7 +4,7 @@
 # Purpose   : Test USRHOME bin utilities.
 # Created   : Monday, December  7 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-07 18:26:01 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-10 10:49:56 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -123,22 +123,14 @@ SH
 
 cp "$mockbin/date" "$mockbin/gdate"
 
-# Mock ps. The additional lines exercise the utility's filters.
-cat > "$mockbin/ps" <<'SH'
+# Mock ssh-add without contacting the developer's agent.
+cat > "$mockbin/ssh-add" <<'SH'
 #!/bin/sh
-printf 'ps <%s>\n' "$*" >> "$MOCK_PS_LOG"
-
-printf '%s\n' \
-    'user grep ssh-agent' \
-    'user emacs ssh-agent' \
-    'user ssh-agent-isit-running'
-
-case "$MOCK_AGENTS" in
-    0) ;;
-    1) printf '%s\n' 'user 101 ssh-agent' ;;
-    2) printf '%s\n' 'user 101 ssh-agent' 'user 102 ssh-agent' ;;
-    *) exit 1 ;;
-esac
+printf '%s\n' "$*" >> "$MOCK_ADD_LOG"
+if [ -n "${MOCK_ADD_OUTPUT-}" ]; then
+    printf '%s\n' "$MOCK_ADD_OUTPUT"
+fi
+exit "${MOCK_ADD_STATUS-0}"
 SH
 
 # Mock Perl and record its arguments.
@@ -169,7 +161,7 @@ SH
 done
 
 chmod +x "$mockbin/uname" "$mockbin/date" "$mockbin/gdate" \
-    "$mockbin/ps" "$mockbin/perl" "$mockbin/ls" "$mockbin/rpm"
+    "$mockbin/ssh-add" "$mockbin/perl" "$mockbin/ls" "$mockbin/rpm"
 
 mock_path="$mockbin:$original_path"
 
@@ -239,57 +231,44 @@ cmp "$work/expected-error" "$work/error"
 # ---------------------------------------------------------------------------
 # ssh-agent-isit-running
 
-MOCK_PS_LOG="$work/ps.log"
-export MOCK_PS_LOG
+MOCK_ADD_LOG="$work/ssh-add.log"
+export MOCK_ADD_LOG
 
-for test_os in Linux Darwin FreeBSD OpenBSD NetBSD DragonFly; do
-    case "$test_os" in
-        Linux) first_ps='ps <-ux>' ;;
-        *) first_ps='ps <aux>' ;;
-    esac
+: > "$MOCK_ADD_LOG"
+run_expect 1 env PATH="$mock_path" SSH_AUTH_SOCK= \
+    "$USRHOME_DIR/bin/ssh-agent-isit-running"
+printf '%s\n' 'No SSH agent socket is configured.' > "$work/expected"
+cmp "$work/expected" "$work/actual"
+[ ! -s "$work/error" ]
+[ ! -s "$MOCK_ADD_LOG" ]
 
-    : > "$MOCK_PS_LOG"
-    run_expect 1 env PATH="$mock_path" MOCK_OS="$test_os" MOCK_AGENTS=0 \
-        "$USRHOME_DIR/bin/ssh-agent-isit-running"
-    printf '%s\n' 'The ssh-agent does not seem to be running!' > "$work/expected"
-    cmp "$work/expected" "$work/actual"
-    [ ! -s "$work/error" ]
-    printf '%s\n' "$first_ps" > "$work/expected-log"
-    cmp "$work/expected-log" "$MOCK_PS_LOG"
-
-    : > "$MOCK_PS_LOG"
-    run_expect 0 env PATH="$mock_path" MOCK_OS="$test_os" MOCK_AGENTS=1 \
+for add_status in 0 1; do
+    : > "$MOCK_ADD_LOG"
+    run_expect 0 env PATH="$mock_path" SSH_AUTH_SOCK=/mock/socket \
+        MOCK_ADD_STATUS="$add_status" \
+        MOCK_ADD_OUTPUT='The agent has no identities.' \
         "$USRHOME_DIR/bin/ssh-agent-isit-running"
     printf '%s\n' \
-        'One ssh-agent appears to be running:' \
-        'user 101 ssh-agent' > "$work/expected"
+        'Yes, the SSH agent identified by SSH_AUTH_SOCK responded; it is running.' \
+        > "$work/expected"
     cmp "$work/expected" "$work/actual"
     [ ! -s "$work/error" ]
-    printf '%s\n' "$first_ps" 'ps <aux>' > "$work/expected-log"
-    cmp "$work/expected-log" "$MOCK_PS_LOG"
-
-    : > "$MOCK_PS_LOG"
-    run_expect 2 env PATH="$mock_path" MOCK_OS="$test_os" MOCK_AGENTS=2 \
-        "$USRHOME_DIR/bin/ssh-agent-isit-running"
-    printf '%s\n' \
-        'There seems to be several ssh-agent running!' \
-        'You may want to stop all but one of them.' \
-        'user 101 ssh-agent' \
-        'user 102 ssh-agent' > "$work/expected"
-    cmp "$work/expected" "$work/actual"
-    [ ! -s "$work/error" ]
-    printf '%s\n' "$first_ps" 'ps <aux>' > "$work/expected-log"
-    cmp "$work/expected-log" "$MOCK_PS_LOG"
+    printf '%s\n' '-l' > "$work/expected-log"
+    cmp "$work/expected-log" "$MOCK_ADD_LOG"
 done
 
-: > "$MOCK_PS_LOG"
-run_expect 3 env PATH="$mock_path" MOCK_OS=Unsupported MOCK_AGENTS=0 \
+run_expect 2 env PATH="$mock_path" SSH_AUTH_SOCK=/mock/socket \
+    MOCK_ADD_STATUS=2 "$USRHOME_DIR/bin/ssh-agent-isit-running"
+[ ! -s "$work/actual" ]
+printf '%s\n' 'The configured SSH agent could not be contacted.' \
+    > "$work/expected-error"
+cmp "$work/expected-error" "$work/error"
+
+run_expect 3 env PATH="$mock_path" SSH_AUTH_SOCK=/mock/socket \
+    MOCK_ADD_STATUS=1 MOCK_ADD_OUTPUT='Unexpected error' \
     "$USRHOME_DIR/bin/ssh-agent-isit-running"
 [ ! -s "$work/actual" ]
-[ ! -s "$MOCK_PS_LOG" ]
-printf '%s\n\t%s\n' \
-    '*** ERROR:   ssh-agent-isit-running does not support Unsupported' \
-    ' Please report a bug in the project' > "$work/expected-error"
+printf '%s\n' 'Could not determine SSH agent status.' > "$work/expected-error"
 cmp "$work/expected-error" "$work/error"
 
 # ---------------------------------------------------------------------------
