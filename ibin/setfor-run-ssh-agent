@@ -4,7 +4,7 @@
 # Purpose   : SSH agent control.
 # Created   : Wednesday, December  9 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-10 09:15:01 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-10 11:07:17 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -141,7 +141,7 @@ SSH_AGENT_PID='}
             ;;
     esac
     case $_usrhome_agent_sock in
-        *[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./-]*)
+        *[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./+-]*)
             usrhome_print_error 'Unsupported SSH agent socket path.'
             return 1
             ;;

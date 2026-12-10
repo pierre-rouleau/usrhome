@@ -4,7 +4,7 @@
 # Purpose   : USRHOME template for user's startup configuration of Bash and Z Shell.
 # Created   : Monday, April 22 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-09 15:50:16 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-10 11:10:17 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -60,7 +60,6 @@ fi
 # Trace if requested by user.
 if [ -n "$_USRHOME_BEFORE_SETFOR_ALL_CONFIG" ]; then
     usrhome_trace_in "$_USRHOME_BEFORE_SETFOR_ALL_CONFIG"
-    _USRHOME_BEFORE_SETFOR_ALL_CONFIG=used
 fi
 usrhome_trace_in "\$USRHOME_DIR_USRCFG/setfor-all-config.sh"
 
