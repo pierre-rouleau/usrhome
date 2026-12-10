@@ -4,7 +4,7 @@
 # Purpose   : SSH agent control.
 # Created   : Wednesday, December  9 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-10 11:07:17 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-10 12:08:42 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -103,6 +103,22 @@ usrhome_run_ssh_agent_if_needed()
 
     if ! command -v ssh-agent >/dev/null 2>&1; then
         usrhome_print_error 'ssh-agent is not available.'
+        return 1
+    fi
+
+    # Report a possible configuration problem without changing TMPDIR.
+    case ${TMPDIR-} in
+        *[[:space:]]*)
+            usrhome_print_warning 'TMPDIR contains whitespace. USRHOME may reject the resulting SSH agent socket path. Check your system configuration.'
+            ;;
+    esac
+
+    # Ensure that SSH_AUTH_SOCK and SSH_AUTH_PID are writable.
+    if ! (
+        SSH_AUTH_SOCK=${SSH_AUTH_SOCK-}
+        SSH_AGENT_PID=${SSH_AGENT_PID-}
+    ) 2>/dev/null; then
+        usrhome_print_error 'SSH_AUTH_SOCK and SSH_AGENT_PID must be writable.'
         return 1
     fi
 
