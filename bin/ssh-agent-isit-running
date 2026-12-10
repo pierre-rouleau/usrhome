@@ -4,7 +4,7 @@
 # Purpose   : Check if the ssh-agent is running.
 # Created   : Monday, July  1 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-11-26 11:28:45 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-10 09:09:54 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -20,61 +20,36 @@
 # Dependencies
 # ------------
 #
-# ps, grep
+# OpenSSH
 
 # ----------------------------------------------------------------------------
 # Code
 # ----
 #
-#
-# shellcheck source=../ibin/xtra/print-utilities.sh
-. "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
+if [ -z "${USRHOME_DIR:-}" ] ||
+   [ ! -r "$USRHOME_DIR/ibin/setfor-run-ssh-agent" ]; then
+    printf '%s\n' 'USRHOME: Cannot find the SSH agent helper.' >&2
+    exit 3
+fi
 
-lines=
-check_ssh()
-{
-    case "$(uname)" in
-        Darwin|*BSD|DragonFly)
-            # shellcheck disable=SC2009
-            lines="$(ps aux | grep -v grep | grep -v ssh-agent-isit-running | grep -v emacs | grep -c ssh-agent | xargs)"
-            ;;
+# shellcheck source=../ibin/setfor-run-ssh-agent
+. "$USRHOME_DIR/ibin/setfor-run-ssh-agent"
 
-        Linux)
-            # On Linux
-            # shellcheck disable=SC2009
-            lines="$(ps -ux | grep -v grep | grep -v ssh-agent-isit-running | grep -v emacs | grep -c ssh-agent | xargs)"
-            ;;
-        *)
-            usrhome_printf_error "ssh-agent-isit-running does not support %s\n" "$(uname)"
-            usrhome_printf_stderr "\t Please report a bug in the project\n"
-            exit 3
-            ;;
-    esac
-}
+if _usrhome_ssh_agent_check; then
+    printf '%s\n' 'Yes, the SSH agent identified by SSH_AUTH_SOCK responded; it is running.'
+    exit 0
+else
+    status=$?
+fi
 
-
-# Check SSH, always print the result on STDOUT: that's the purpose of this command.
-
-check_ssh
-case "$lines" in
-    0)
-        printf "The ssh-agent does not seem to be running!\n"
-        exit 1
-        ;;
-
-    1)
-        printf -- "One ssh-agent appears to be running:\n"
-        # shellcheck disable=SC2009
-        ps aux | grep -v grep | grep -v ssh-agent-isit-running | grep -v emacs | grep ssh-agent
-        ;;
-
-    *)
-        printf "There seems to be several ssh-agent running!\n"
-        printf "You may want to stop all but one of them.\n"
-        # shellcheck disable=SC2009
-        ps aux | grep -v grep | grep -v ssh-agent-isit-running | grep -v emacs | grep ssh-agent
-        exit 2
-        ;;
+case $status in
+    1) printf '%s\n' 'No SSH agent socket is configured.' ;;
+    2) printf '%s\n' 'The configured SSH agent could not be contacted.' >&2 ;;
+    *) printf '%s\n' 'Could not determine SSH agent status.' >&2 ;;
 esac
+exit "$status"
 
 # ----------------------------------------------------------------------------
+# Local Variables:
+# sh-shell: sh
+# End:

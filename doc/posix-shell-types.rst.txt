@@ -6,7 +6,7 @@ POSIX Shell Types
 :Project:
 :Created:  Sunday, November 29 2026.
 :Author:  Pierre Rouleau <prouleau001@gmail.com>
-:Modified: 2026-12-08 12:30:00 EST, updated by Pierre Rouleau.
+:Modified: 2026-12-10 11:45:08 EST, updated by Pierre Rouleau.
 :Copyright: © 2026, Pierre Rouleau
 
 
@@ -106,7 +106,7 @@ use specific file chains based on these combinations:
 
 
 = ============= ==================================================== ========================================= =========================================== ====================================
-  Shell         Login Shell Files (in order)                         Interactive Non-Login Shell Files         Non-Interactive Shell Files                 Other
+  Shell         Login Shell Files (in order)                         Interactive Non-Login Shell Files         Non-Interactive Shell Files                 Other (and notes)
 = ============= ==================================================== ========================================= =========================================== ====================================
 . **bash**      1) ``/etc/profile``                                  1) ``/etc/bash.bashrc`` *(distro-dep.)*   File pointed to by ``$BASH_ENV`` *(if set;
                 2) First found of: ``~/.bash_profile``,              2) ``~/.bashrc``                          otherwise none)*
@@ -115,16 +115,18 @@ use specific file chains based on these combinations:
                 On exit: ``~/.bash_logout``,
                 ``/etc/bash.bash_logout)``
 
-. **zsh**       1) ``/etc/zshenv``                                   1) ``/etc/zshenv``                        - **Login**:
-                2) ``~/.zshenv``                                     2) ``~/.zshenv``
-                3) ``/etc/zprofile``                                 3) ``/etc/zshrc``                           1) ``/etc/zshenv``
-                4) ``~/.zprofile``                                   4) ``~/.zshrc``                             2) ``~/.zshenv``
-                5) ``/etc/zshrc`` *(if interactive)*                                                             3) ``/etc/zlogin``
-                6) ``~/.zshrc``   *(if interactive)*                                                             4) ``~/.zlogin``
-                7) ``/etc/zlogin``
-                8) ``~/.zlogin``                                                                               - **Non-login**:
+. **zsh**       1) ``/etc/zshenv``                                   1) ``/etc/zshenv``                        - **Login**:                                For zsh users files can be in ``$ZDOTDIR``,
+                2) ``~/.zshenv``                                     2) ``~/.zshenv``                                                                      or ``$HOME`` if ``ZDOTDIR`` is unset.
+                3) ``/etc/zprofile``                                 3) ``/etc/zshrc``                           1) ``/etc/zshenv``                        USRHOME installation does not support
+                4) ``~/.zprofile``                                   4) ``~/.zshrc``                             2) ``~/.zshenv``                          the ZDOTDIR based locations.
+                5) ``/etc/zshrc`` *(if interactive)*                                                             3) ``/etc/zprofile``                      System file locations can vary by installation.
+                6) ``~/.zshrc``   *(if interactive)*                                                             4) ``~/.zprofile``                        Except for the system ``zshenv``, the ``RCS`` and ``GLOBAL_RCS``
+                7) ``/etc/zlogin``                                                                               5) ``/etc/zlogin``                        options can prevent startup files from being read.
+                8) ``~/.zlogin``                                                                                 6) ``~/.zlogin``                          The table assumes the files are available and the options
+                                                                                                                                                           permit them.
+                On exit: ``~/.zlogout`` and ``/etc/zlogout``                                                   - **Non-login**:
 
-                On exit: ``~/.zlogout`` and ``/etc/zlogout``                                                     1) ``/etc/zshenv``
+                                                                                                                 1) ``/etc/zshenv``
                                                                                                                  2) ``~/.zshenv``
 
 . **dash** /    1) ``/etc/profile``                                  File pointed to by ``$ENV`` *(if set)*    *None*
@@ -154,12 +156,12 @@ use specific file chains based on these combinations:
 
                 3) ``$ENV`` or ``~/.yashrc`` *(if interactive)*
 
-. **posh**      1) ``/etc/profile``                                  ``$ENV`` *(no fallback)*                  *None*
-                2) ``~/.profile``
-                3) ``$ENV`` *(if interactive)*
+. **posh**      1) ``/etc/profile``                                  ``$ENV`` *(no fallback)*                  *None*                                      This shell is mostly used for testing
+                2) ``~/.profile``                                                                                                                          POSIX compliant.  USRHOME does not
+                3) ``$ENV`` *(if interactive)*                                                                                                             provide specific startup for it.
 
-. **tcsh** /    1) ``/etc/csh.cshrc`` -> ``/etc/csh.login``          1) ``/etc/csh.cshrc``                     Same as Interactive *(unless*
-  **csh**       2) ``~/.tcshrc`` *(or* ``~/.cshrc`` *)*              2) ``~/.tcshrc`` *(or* ``~/.cshrc`` *)*   ``-f`` *flag is passed)*
+. **tcsh** /    1) ``/etc/csh.cshrc`` -> ``/etc/csh.login``          1) ``/etc/csh.cshrc``                     Same as Interactive *(unless*               These are not POSIX shells: USRHOME
+  **csh**       2) ``~/.tcshrc`` *(or* ``~/.cshrc`` *)*              2) ``~/.tcshrc`` *(or* ``~/.cshrc`` *)*   ``-f`` *flag is passed)*                    does not support them.
                 3) ``~/.login``
 
                 On exit: ``/etc/csh.logout`` -> ``~/.logout``
@@ -238,8 +240,9 @@ Zsh                  Login: ~/.zprofile. Interactive:        dot/zprofile.zsh an
 Korn family          Login: ~/.profile; interactive: $ENV,   dot/profile.sh sets ENV; dot/kshrc.ksh calls ibin/setfor-path
                      commonly ~/.kshrc.                      when reached interactively.
 
-Yash                 Login: ~/.yash_profile. Interactive:    dot/yashrc.sh calls ibin/setfor-path. dot/yash_profile.sh does
-                     ~/.yashrc, subject to XDG and mode.     not call it.
+Yash                 Login: ~/.yash_profile. Interactive:    dot/yash_profile.sh calls ibin/setfor-path when
+                     ~/.yashrc, subject to XDG and mode.     USRHOME_CONFIG_AT_LOGIN=1, including in non-interactive logins.
+                                                             dot/yashrc.sh calls it when its PATH setup is reached.
 
 ash / dash / posh    Login: ~/.profile. Interactive: $ENV    When detected by dot/profile.sh, it sources
                      if configured.                          ibin/envfor-posix-shell, then ibin/setfor-path.
@@ -348,6 +351,24 @@ Brace expansion ``{a,b,c}``              No     No     Yes [#f2]_   No          
 .. [#f1] Disabled when ``yash`` is invoked with ``--posix`` or as ``sh``.
 .. [#f2] Requires ``set -o braceexpand`` in ``yash``.
 
+
+Availability of declare in POSIX shells
+=======================================
+
+In Bash, the ``declare -F somefunc`` checks whether the ``somefunc`` is
+defined.  This is a Bash shell feature mostly not available in other POSIX
+shells as described in the following table.
+
+================  ================  =================================================================================
+Shell             ``declare -F``    Notes
+================  ================  =================================================================================
+**Bash**          Yes               Native builtin; prints function name (and file/line if ``extdebug`` is set).
+**Zsh**           Partial (``+f``)  List function names with ``typeset +f`` or ``functions +``.
+**ksh93 / mksh**  Partial (``+f``)  Supports ``typeset +f`` (and ``declare`` in some versions), not ``declare -F``.
+**dash / ash**    No                No ``declare`` or ``typeset`` builtin.
+**yash / oksh**   No                No ``declare`` builtin (both support ``typeset -f``, but not ``-F``).
+**posh**          No                No ``declare`` or ``typeset`` builtin.
+================  ================  =================================================================================
 
 
 Prompt Syntax Capabilities  - Basic POSIX Shells

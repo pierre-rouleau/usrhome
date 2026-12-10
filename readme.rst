@@ -2447,7 +2447,12 @@ Command or file                                        Description
 
 `show-perl-inc`_                                       Print Perl's ``@INC`` search directories.
 
-`ssh-agent-isit-running`_                              Check for running SSH agents and report multiple agents.
+`ssh-agent-isit-running`_                              Check whether the agent selected by ``SSH_AUTH_SOCKS`` responds.
+                                                       If this environment variable is not set report it.
+
+                                                       If ``SSH_AUTH_SOCK`` is unset or empty, use `ssh-agent-start`_
+                                                       to start an agent. An unreachable configured socket produces
+                                                       an error and remains unchanged.
 ====================================================== ===========================================================================
 
 
@@ -4376,6 +4381,7 @@ Thanks!
 .. _Korn shells: https://en.wikipedia.org/wiki/KornShell
 .. _Bash: https://en.wikipedia.org/wiki/Bash_(Unix_shell)
 .. _ibin/which-shell:  ibin/which-shell
+.. _ssh-agent-start:   ibin/do-ssh-agent-start
 
 
 .. ---------------------------------------------------------------------------

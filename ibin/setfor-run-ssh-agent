@@ -1,0 +1,200 @@
+# Sourced script: setfor-run-ssh-agent  -*- mode: sh; -*-
+# shellcheck shell=sh
+#
+# Purpose   : SSH agent control.
+# Created   : Wednesday, December  9 2026.
+# Author    : Pierre Rouleau <prouleau001@gmail.com>
+# Time-stamp: <2026-12-10 12:08:42 EST, updated by Pierre Rouleau>
+# ----------------------------------------------------------------------------
+# Module Description
+# ------------------
+#
+# Source this file, then call usrhome_run_ssh_agent_if_needed.
+#
+
+
+# ----------------------------------------------------------------------------
+# Dependencies
+# ------------
+#
+# POSIX, OpenSSH
+
+# ----------------------------------------------------------------------------
+# Code
+# ----
+#
+#
+#
+# _usrhome_ssh_agent_check returns:
+#   0: selected agent responded
+#   1: SSH_AUTH_SOCK is unset or empty
+#   2: selected agent could not be contacted
+#   3: detection failed or returned an unknown result
+
+_usrhome_ssh_agent_check()
+{
+    if ! command -v ssh-add >/dev/null 2>&1; then
+        return 3
+    fi
+
+    if [ -z "${SSH_AUTH_SOCK:-}" ]; then
+        return 1
+    fi
+
+    if _usrhome_probe_output=$(LC_ALL=C command ssh-add -l 2>/dev/null); then
+        return 0
+    else
+        _usrhome_probe_status=$?
+    fi
+
+    case $_usrhome_probe_status in
+        1)
+            # OpenSSH uses status 1 for both an empty agent and other
+            # failures. Recognize only its known empty-agent message.
+            if [ "$_usrhome_probe_output" = 'The agent has no identities.' ]; then
+                return 0
+            fi
+            return 3
+            ;;
+        2) return 2 ;;
+        *) return 3 ;;
+    esac
+}
+
+
+# usrhome_run_ssh_agent_if_needed -- check the agent selected by SSH_AUTH_SOCK.
+#
+# - If that agent responds, the function returns success.
+#   It does not start another agent or change the agent environment variables.
+#   This also applies to a responding agent with no identities.
+#
+# - If SSH_AUTH_SOCK is set but the agent cannot be contacted, the function reports an error
+#   and leaves the socket unchanged.
+#
+# - If SSH_AUTH_SOCK is unset or empty, the function attempts to start an agent.
+#   An agent might already be running elsewhere, but the shell has no socket configured to reach it.
+#
+# - If ssh-add is unavailable or the check gives an unknown result, the function reports an error
+#   and does not start an agent.
+#
+usrhome_run_ssh_agent_if_needed()
+{
+    # shellcheck source=../ibin/xtra/print-utilities.sh
+    . "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
+
+    if _usrhome_ssh_agent_check; then
+        usrhome_print_warning 'The SSH agent is already running -- no harm done.'
+        return 0
+    else
+        _usrhome_check_status=$?
+    fi
+
+    case $_usrhome_check_status in
+        1) ;; # No socket is configured.
+        2)
+            usrhome_print_error 'Cannot contact the configured SSH agent; leaving SSH_AUTH_SOCK unchanged.'
+            return 1
+            ;;
+        *)
+            usrhome_print_error 'Cannot determine SSH agent status; no agent was started.'
+            return 1
+            ;;
+    esac
+
+    if ! command -v ssh-agent >/dev/null 2>&1; then
+        usrhome_print_error 'ssh-agent is not available.'
+        return 1
+    fi
+
+    # Report a possible configuration problem without changing TMPDIR.
+    case ${TMPDIR-} in
+        *[[:space:]]*)
+            usrhome_print_warning 'TMPDIR contains whitespace. USRHOME may reject the resulting SSH agent socket path. Check your system configuration.'
+            ;;
+    esac
+
+    # Ensure that SSH_AUTH_SOCK and SSH_AUTH_PID are writable.
+    if ! (
+        SSH_AUTH_SOCK=${SSH_AUTH_SOCK-}
+        SSH_AGENT_PID=${SSH_AGENT_PID-}
+    ) 2>/dev/null; then
+        usrhome_print_error 'SSH_AUTH_SOCK and SSH_AGENT_PID must be writable.'
+        return 1
+    fi
+
+    if _usrhome_agent_output=$(command ssh-agent -s); then
+        usrhome_printf_stderr "ssh-agent started\n"
+    else
+        usrhome_print_error 'ssh-agent failed to start.'
+        return 1
+    fi
+
+    # Parse a deliberately restricted OpenSSH output format. Do not eval it.
+    case $_usrhome_agent_output in
+        SSH_AUTH_SOCK=*) ;;
+        *)
+            usrhome_print_error 'Unexpected ssh-agent output.'
+            return 1
+            ;;
+    esac
+
+    _usrhome_agent_sock=${_usrhome_agent_output#SSH_AUTH_SOCK=}
+    _usrhome_agent_sock=${_usrhome_agent_sock%%;*}
+    _usrhome_agent_rest=${_usrhome_agent_output#*'
+SSH_AGENT_PID='}
+
+    if [ "$_usrhome_agent_rest" = "$_usrhome_agent_output" ]; then
+        usrhome_print_error 'Missing SSH_AGENT_PID in ssh-agent output.'
+        return 1
+    fi
+    _usrhome_agent_pid=${_usrhome_agent_rest%%;*}
+
+    case $_usrhome_agent_sock in
+        /*) ;;
+        *)
+            usrhome_print_error 'Invalid SSH agent socket path.'
+            return 1
+            ;;
+    esac
+    case $_usrhome_agent_sock in
+        *[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./+-]*)
+            usrhome_print_error 'Unsupported SSH agent socket path.'
+            return 1
+            ;;
+    esac
+    case $_usrhome_agent_pid in
+        ''|*[!0123456789]*)
+            usrhome_print_error 'Invalid SSH agent PID.'
+            return 1
+            ;;
+    esac
+
+    _usrhome_agent_expected="SSH_AUTH_SOCK=$_usrhome_agent_sock; export SSH_AUTH_SOCK;
+SSH_AGENT_PID=$_usrhome_agent_pid; export SSH_AGENT_PID;
+echo Agent pid $_usrhome_agent_pid;"
+
+    if [ "$_usrhome_agent_output" != "$_usrhome_agent_expected" ]; then
+        usrhome_print_error 'Unexpected ssh-agent output.'
+        return 1
+    fi
+
+    # Check the new socket without changing the caller's environment on failure.
+    if (
+        SSH_AUTH_SOCK=$_usrhome_agent_sock
+        export SSH_AUTH_SOCK
+        _usrhome_ssh_agent_check
+    ); then
+        SSH_AUTH_SOCK=$_usrhome_agent_sock
+        SSH_AGENT_PID=$_usrhome_agent_pid
+        export SSH_AUTH_SOCK SSH_AGENT_PID
+        return 0
+    fi
+
+    usrhome_print_error 'The new SSH agent did not respond.'
+    return 1
+}
+
+# ----------------------------------------------------------------------------
+# Local Variables:
+# sh-shell: sh
+# End:
