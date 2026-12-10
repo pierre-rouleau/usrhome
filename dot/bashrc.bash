@@ -5,7 +5,7 @@
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
 # Copyright (C) 2024, 2026 by Pierre Rouleau
 # Created   : Monday, April  8 2024.
-# Time-stamp: <2026-12-09 10:45:04 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-10 09:25:53 EST, updated by Pierre Rouleau>
 #
 # ----------------------------------------------------------------------------
 # Module Description
@@ -30,6 +30,8 @@
 # ----------------------------------------------------------------------------
 # Code
 # ----
+USRHOME_POSIX_EXTENSION_LEVEL=10
+export USRHOME_POSIX_EXTENSION_LEVEL
 
 # 1: Emacs Tramp Guard
 # --------------------
@@ -79,7 +81,7 @@ if [ -z "${USRHOME_DIR-}" ]; then
     # - Then identify the real file pointed by that symlink: it should be
     #   this file,the usrhome/dot/bashrc.bash, with the complete path.
     if ! original_script="$(readlink "$script")"; then
-        printf '*** ERROR USRHOME: cannot read the .bash_profile link: %s\n' "$script" >&2
+        printf '*** ERROR USRHOME: cannot read the .bashrc link: %s\n' "$script" >&2
         return 1
     fi
 
@@ -97,7 +99,7 @@ if [ -z "${USRHOME_DIR-}" ]; then
                 *)   script_dir=. ;;
             esac
             if ! script_dir=$(CDPATH='' cd -P -- "$script_dir" && pwd -P); then
-                printf '*** ERROR USRHOME: cannot resolve the zshenv link directory: %s\n' "$script" >&2
+                printf '*** ERROR USRHOME: cannot resolve the .bashrc link directory: %s\n' "$script" >&2
                 return 1
             fi
             original_script=$script_dir/$original_script
@@ -116,11 +118,20 @@ if [ -z "${USRHOME_DIR-}" ]; then
     export USRHOME_DIR_USRCFG="$usrhome_parent/usrcfg"
 fi
 
-USRHOME_POSIX_EXTENSION_LEVEL=10
-export USRHOME_POSIX_EXTENSION_LEVEL
+# ----------------------------------------------------------------------------
+# 4 - Source Bash global defaults
+# -------------------------------
+# Source Bash global defaults before applying the shared user configuration.
+# Tracing may not be initialized yet.
+if [ -f /etc/bashrc ] && [ -r /etc/bashrc ]; then
+    usrhome_trace_in "/etc/bashrc"
+    # shellcheck disable=SC1091 # don't try following that file.
+    . /etc/bashrc
+    usrhome_trace_out
+fi
 
 # ----------------------------------------------------------------------------
-# 4 - Determine User Shell Configuration and possibly trace this file
+# 5 - Determine User Shell Configuration and possibly trace this file
 # -------------------------------------------------------------------
 #
 # shellcheck disable=SC2088 # Don't expand ~
@@ -149,17 +160,7 @@ fi
 unset usrhome_config
 
 # ----------------------------------------------------------------------------
-# 4 - Source Bash Global Definitions
-# ----------------------------------
-if [ -f /etc/bashrc ] && [ -r /etc/bashrc ]; then
-    usrhome_trace_in "/etc/bashrc"
-    # shellcheck disable=SC1091 # don't try following that file.
-    . /etc/bashrc
-    usrhome_trace_out
-fi
-
-# ----------------------------------------------------------------------------
-# 5 - Set shortcut aliases and short functions for Bash shell
+# 6 - Set shortcut aliases and short functions for Bash shell
 # -----------------------------------------------------------
 #
 # shellcheck source=../ibin/setfor-bash-alias
@@ -167,7 +168,7 @@ fi
 # The above also sources ibin/setfor-alias which defines usrhome_sanitize_path.
 
 # ----------------------------------------------------------------------------
-# 6 - Update Path in sub-shells if not already done
+# 7 - Update Path in sub-shells if not already done
 # -------------------------------------------------
 
 if [ -z "$USRHOME__IN_LOGIN" ] || [ "$USRHOME_CONFIG_AT_LOGIN" = "1" ]; then
@@ -189,14 +190,14 @@ if [ -z "$USRHOME__IN_LOGIN" ] || [ "$USRHOME_CONFIG_AT_LOGIN" = "1" ]; then
 fi
 
 # ----------------------------------------------------------------------------
-# 7 - Set Prompt control
+# 8 - Set Prompt control
 # ----------------------
 #
 # shellcheck source=../ibin/setfor-bash-prompt
 . "$USRHOME_DIR/ibin/setfor-bash-prompt"
 
 # ----------------------------------------------------------------------------
-# 8 - Define set_title() and ssh4__remote()
+# 9 - Define set_title() and ssh4__remote()
 # ------------------------------------------
 # shellcheck source=../ibin/setfor-bash-common
 . "$USRHOME_DIR/ibin/setfor-bash-common"
@@ -207,8 +208,8 @@ fi
 set_title ""
 
 # ----------------------------------------------------------------------------
-# 9 - emacs-eat integration
-# ------------------------
+# 10 - emacs-eat integration
+# --------------------------
 
 if [ "${INSIDE_EMACS/*,/}" = "eat" ] && [ -n "$EAT_SHELL_INTEGRATION_DIR" ]; then
     if [ -d "$EAT_SHELL_INTEGRATION_DIR" ] && [ -f "$EAT_SHELL_INTEGRATION_DIR/bash" ]; then
@@ -228,29 +229,8 @@ if [ "${INSIDE_EMACS/*,/}" = "eat" ] && [ -n "$EAT_SHELL_INTEGRATION_DIR" ]; the
 fi
 
 # ----------------------------------------------------------------------------
-# Topic: Start ssh-agent if it is not already running
-# ---------------------------------------------------
-
-case "$(uname)" in
-    Darwin|*BSD|DragonFly)
-        # shellcheck disable=SC2009
-        if ! ps aux | grep -v grep | grep ssh-agent  > /dev/null 2>&1; then
-            eval "$(ssh-agent)"
-        fi
-        ;;
-
-    Linux)
-        # On Linux
-        # shellcheck disable=SC2009
-        if ! ps -ux | grep -v grep | grep ssh-agent  > /dev/null 2>&1; then
-            eval "$(ssh-agent)"
-        fi
-        ;;
-esac
-
-# ----------------------------------------------------------------------------
-# User Bash Specific Configuration
-# --------------------------------
+# 11- User-specific Bash Specific Configuration
+# ---------------------------------------------
 
 if [ -z "$USRHOME__IN_LOGIN" ] || [ "$USRHOME_CONFIG_AT_LOGIN" = "1" ]; then
     # ----------------------------------------------------------------------------

@@ -4,7 +4,7 @@
 # Purpose   : Bash ~/.bash_profile Configuration File - Sourced in interactive login shell.
 # Created   : Sunday, April  7 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-08 17:06:23 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-09 16:37:10 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -109,7 +109,7 @@ if [ -z "${USRHOME_DIR-}" ]; then
                 *)   script_dir=. ;;
             esac
             if ! script_dir=$(CDPATH='' cd -P -- "$script_dir" && pwd -P); then
-                printf '*** ERROR USRHOME: cannot resolve the zshenv link directory: %s\n' "$script" >&2
+                printf '*** ERROR USRHOME: cannot resolve the .bash_profile link directory: %s\n' "$script" >&2
                 return 1
             fi
             original_script=$script_dir/$original_script

@@ -5,7 +5,7 @@
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
 # Copyright (C) 2024-2026 by Pierre Rouleau
 # Created   : Monday, March 18 2024.
-# Time-stamp: <2026-12-09 10:46:12 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-09 16:46:53 EST, updated by Pierre Rouleau>
 #
 # ----------------------------------------------------------------------------
 # Module Description
@@ -22,6 +22,8 @@
 # ----------------------------------------------------------------------------
 # Code
 # ----
+USRHOME_POSIX_EXTENSION_LEVEL=11
+export USRHOME_POSIX_EXTENSION_LEVEL
 
 # 1: Emacs Tramp Guard
 # --------------------
@@ -59,9 +61,6 @@ if [ -z "$USRHOME_DIR" ]; then
     printf "\t Check your usrcfg files and activate tracing!\n" >&2
     return 1
 fi
-
-USRHOME_POSIX_EXTENSION_LEVEL=11
-export USRHOME_POSIX_EXTENSION_LEVEL
 
 # ----------------------------------------------------------------------------
 # 4 - Determine User Shell Configuration and possibly trace this file
