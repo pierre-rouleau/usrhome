@@ -2447,9 +2447,12 @@ Command or file                                        Description
 
 `show-perl-inc`_                                       Print Perl's ``@INC`` search directories.
 
-`ssh-agent-isit-running`_                              Check for running SSH agents and report multiple agents.
-                                                       If the SSH agent is not running you can start it with the
-                                                       `ssh-agent-start`_ command.
+`ssh-agent-isit-running`_                              Check whether the agent selected by ``SSH_AUTH_SOCKS`` responds.
+                                                       If this environment variable is not set report it.
+
+                                                       If ``SSH_AUTH_SOCK`` is unset or empty, use `ssh-agent-start`_
+                                                       to start an agent. An unreachable configured socket produces
+                                                       an error and remains unchanged.
 ====================================================== ===========================================================================
 
 
