@@ -6,7 +6,7 @@ POSIX Shell Types
 :Project:
 :Created:  Sunday, November 29 2026.
 :Author:  Pierre Rouleau <prouleau001@gmail.com>
-:Modified: 2026-12-10 11:03:22 EST, updated by Pierre Rouleau.
+:Modified: 2026-12-10 11:45:08 EST, updated by Pierre Rouleau.
 :Copyright: © 2026, Pierre Rouleau
 
 
@@ -363,7 +363,7 @@ shells as described in the following table.
 Shell             ``declare -F``    Notes
 ================  ================  =================================================================================
 **Bash**          Yes               Native builtin; prints function name (and file/line if ``extdebug`` is set).
-**Zsh**           Partial (``+f``)  Supports ``declare``, ``typeset``, and ``functions``, using ``+f`` to list names.
+**Zsh**           Partial (``+f``)  List function names with ``typeset +f`` or ``functions +``.
 **ksh93 / mksh**  Partial (``+f``)  Supports ``typeset +f`` (and ``declare`` in some versions), not ``declare -F``.
 **dash / ash**    No                No ``declare`` or ``typeset`` builtin.
 **yash / oksh**   No                No ``declare`` builtin (both support ``typeset -f``, but not ``-F``).
