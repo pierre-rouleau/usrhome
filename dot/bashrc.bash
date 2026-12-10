@@ -5,7 +5,7 @@
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
 # Copyright (C) 2024, 2026 by Pierre Rouleau
 # Created   : Monday, April  8 2024.
-# Time-stamp: <2026-12-10 09:25:53 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-10 11:00:57 EST, updated by Pierre Rouleau>
 #
 # ----------------------------------------------------------------------------
 # Module Description
@@ -124,10 +124,16 @@ fi
 # Source Bash global defaults before applying the shared user configuration.
 # Tracing may not be initialized yet.
 if [ -f /etc/bashrc ] && [ -r /etc/bashrc ]; then
-    usrhome_trace_in "/etc/bashrc"
-    # shellcheck disable=SC1091 # don't try following that file.
-    . /etc/bashrc
-    usrhome_trace_out
+    if declare -F usrhome_trace_in >/dev/null &&
+       declare -F usrhome_trace_out >/dev/null; then
+        usrhome_trace_in "/etc/bashrc"
+        # shellcheck disable=SC1091 # don't try following that file.
+        . /etc/bashrc
+        usrhome_trace_out
+    else
+        # shellcheck disable=SC1091 # don't try following that file.
+        . /etc/bashrc
+    fi
 fi
 
 # ----------------------------------------------------------------------------
