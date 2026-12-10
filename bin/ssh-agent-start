@@ -4,7 +4,7 @@
 # Purpose   : Start a local SSH agent if one is not already running.
 # Created   : Thursday, December 10 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-10 08:59:34 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-10 09:33:53 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -24,6 +24,7 @@
 # ----
 #
 #
+# shellcheck source=../ibin/setfor-run-ssh-agent
 . "$USRHOME_DIR/ibin/setfor-run-ssh-agent"
 usrhome_run_ssh_agent_if_needed
 
