@@ -2448,6 +2448,8 @@ Command or file                                        Description
 `show-perl-inc`_                                       Print Perl's ``@INC`` search directories.
 
 `ssh-agent-isit-running`_                              Check for running SSH agents and report multiple agents.
+                                                       If the SSH agent is not running you can start it with the
+                                                       `ssh-agent-start`_ command.
 ====================================================== ===========================================================================
 
 
@@ -4376,6 +4378,7 @@ Thanks!
 .. _Korn shells: https://en.wikipedia.org/wiki/KornShell
 .. _Bash: https://en.wikipedia.org/wiki/Bash_(Unix_shell)
 .. _ibin/which-shell:  ibin/which-shell
+.. _ssh-agent-start:   ibin/do-ssh-agent-start
 
 
 .. ---------------------------------------------------------------------------

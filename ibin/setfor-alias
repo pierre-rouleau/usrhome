@@ -4,7 +4,7 @@
 # Purpose   : Set USRHOME command aliases common to bash and zsh shells.
 # Created   : Friday, April 12 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-04 16:15:51 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-10 10:34:17 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -1070,6 +1070,11 @@ alias use-lisp-with-roswell='. $USRHOME_DIR/ibin/envfor-lisp-with-roswell'
 # Topic: GNU Global
 # -----------------
 alias use-gnu-global='. $USRHOME_DIR/ibin/envfor-gnu-global'
+
+# ----------------------------------------------------------------------------
+# Topic: SSH
+# ----------
+alias ssh-agent-start='. $USRHOME_DIR/ibin/do-ssh-agent-start'
 
 # ----------------------------------------------------------------------------
 # Cleanup

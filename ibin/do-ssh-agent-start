@@ -1,34 +1,33 @@
-#!/bin/sh
-# SH FILE: ssh-agent-start
+# Sourced script: do-ssh-agent-start  -*- mode: sh; -*-
+# shellcheck shell=sh
 #
-# Purpose   : Start a local SSH agent if one is not already running.
+# Purpose   : Start the local SSH Agent if it is not already running.
 # Created   : Thursday, December 10 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-10 09:33:53 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-10 10:37:45 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
 #
+# Source this file with its alias: ssh-agent-start
 #
-
+# The alias is defined in $USRHOME_DIR/ibin/setfor-alias
 
 # ----------------------------------------------------------------------------
 # Dependencies
 # ------------
 #
-#
-
+# USRHOME, OpenSSH
 
 # ----------------------------------------------------------------------------
 # Code
 # ----
-#
 #
 # shellcheck source=../ibin/setfor-run-ssh-agent
 . "$USRHOME_DIR/ibin/setfor-run-ssh-agent"
 usrhome_run_ssh_agent_if_needed
 
 # ----------------------------------------------------------------------------
-# Local Variables:
-# sh-shell: sh
-# End:
+#  Local Variables:
+#  sh-shell: sh
+#  End:
