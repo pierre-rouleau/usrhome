@@ -4,7 +4,7 @@
 # Purpose   : Print information on how to install sofware on this host.
 # Created   : Monday, December 14 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-14 12:21:04 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-14 13:06:18 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -236,7 +236,7 @@ show_install_cmds() {
         printf '  - MacPorts (port):        %sport install <pkg>\n' "$priv"
         found=1
     fi
-    if [ "$os_id" = "macos" ] && command -v installer >/dev/null 2>&1; then
+    if [ "$os_id" = "darwin: macos" ] && command -v installer >/dev/null 2>&1; then
         printf '  - macOS Local Package:    %sinstaller -pkg <file.pkg> -target /\n' "$priv"
         found=1
     fi
