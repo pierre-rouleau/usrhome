@@ -1,0 +1,147 @@
+#!/bin/sh
+# SH FILE: info-distro
+#
+# Purpose   : Print information about the OS distribution (Linux distro, etc...).
+# Created   : Monday, December 14 2026.
+# Author    : Pierre Rouleau <prouleau001@gmail.com>
+# Time-stamp: <2026-12-14 12:44:17 EST, updated by Pierre Rouleau>
+# ----------------------------------------------------------------------------
+# Module Description
+# ------------------
+#
+# Print information about the Operating System distribution.
+
+
+# ----------------------------------------------------------------------------
+# Dependencies
+# ------------
+#
+# POSIX-compliant support: command, printf, awk,
+
+# ----------------------------------------------------------------------------
+# Code
+# ----
+#
+#
+
+# Ensure POSIX utilities are preferred on legacy Unix systems (e.g., Solaris)
+# Add /usr/xpg4/bin, a special directory on Solaris and illumos systems (like
+# OmniOS and OpenIndiana) that contains POSIX-compliant versions of standard
+# Unix commands.
+# xpg4 stands for:  X/Open Portability Guide Issue 4.
+if [ -d /usr/xpg4/bin ]; then
+    PATH="/usr/xpg4/bin:$PATH"
+fi
+
+get_os_info() {
+    sys=$(uname -s 2>/dev/null)
+    rel=$(uname -r 2>/dev/null)
+
+    case "$sys" in
+        Linux)
+            # Check for Android / Termux first
+            ver=""
+            if command -v getprop >/dev/null 2>&1; then
+                ver=$(getprop ro.build.version.release 2>/dev/null) || ver=""
+            fi
+
+            if [ -n "$TERMUX_VERSION" ] || [ -n "$ver" ]; then
+                printf '%s\n' "android${ver:+-$ver}"
+                return 0
+            fi
+
+            # Standard /etc/os-release (covers distros, OpenWrt, WSL)
+            os_file=""
+            if [ -r /etc/os-release ]; then
+                os_file="/etc/os-release"
+            elif [ -r /usr/lib/os-release ]; then
+                os_file="/usr/lib/os-release"
+            fi
+
+            if [ -n "$os_file" ]; then
+                awk -F= '
+                    $1 == "ID" { gsub(/^["\047]|["\047]$/, "", $2); id = $2 }
+                    $1 == "VERSION_ID" { gsub(/^["\047]|["\047]$/, "", $2); ver = $2 }
+                    END {
+                        if (id != "" && ver != "") print id "-" ver;
+                        else if (id != "") print id;
+                        else print "linux";
+                    }
+                ' "$os_file"
+            else
+                printf '%s\n' "linux"
+            fi
+            ;;
+
+        FreeBSD|OpenBSD|NetBSD|DragonFly)
+            os=$(printf '%s' "$sys" | tr '[:upper:]' '[:lower:]')
+            # Strip build suffixes like -RELEASE or -STABLE
+            ver=$(printf '%s' "$rel" | sed 's/-.*//')
+            printf '%s\n' "$os${ver:+-$ver}"
+            ;;
+
+        Darwin)
+            if command -v sw_vers >/dev/null 2>&1; then
+                ver=$(sw_vers -productVersion 2>/dev/null)
+                printf 'darwin: macos-%s\n' "$ver"
+            else
+                printf 'darwin\n'
+            fi
+            ;;
+
+        SunOS)
+            # Distinguish illumos/Solaris 11 vs legacy Solaris
+            if [ -r /etc/os-release ]; then
+                awk -F= '
+                    $1 == "ID" { gsub(/^["\047]|["\047]$/, "", $2); id = $2 }
+                    $1 == "VERSION_ID" { gsub(/^["\047]|["\047]$/, "", $2); ver = $2 }
+                    END { print (id != "" ? id : "solaris") (ver != "" ? "-" ver : "") }
+                ' /etc/os-release
+            else
+                printf 'solaris-%s\n' "$rel"
+            fi
+            ;;
+
+        AIX)
+            # uname -v gives major version, uname -r gives release
+            ver="$(uname -v 2>/dev/null).$(uname -r 2>/dev/null)"
+            printf 'aix-%s\n' "$ver"
+            ;;
+
+        HP-UX)
+            # Strip leading B. from version (e.g., B.11.31 -> 11.31)
+            ver=$(printf '%s' "$rel" | sed 's/^B\.//')
+            printf 'hpux-%s\n' "$ver"
+            ;;
+
+        Haiku)
+            printf 'haiku-%s\n' "$rel"
+            ;;
+
+        QNX)
+            printf 'qnx-%s\n' "$rel"
+            ;;
+
+        CYGWIN*)
+            ver=$(printf '%s' "$rel" | sed 's/(.*//')
+            printf 'cygwin-%s\n' "$ver"
+            ;;
+
+        MINGW*|MSYS*)
+            ver=$(printf '%s' "$rel" | sed 's/(.*//')
+            printf 'msys2-%s\n' "$ver"
+            ;;
+
+        *)
+            printf '%s\n' "unknown"
+            return 1
+            ;;
+    esac
+}
+
+# ----------------------------------------------------------------------------
+# print distro info.
+
+get_os_info
+
+# ----------------------------------------------------------------------------

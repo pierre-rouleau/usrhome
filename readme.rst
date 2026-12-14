@@ -2409,11 +2409,30 @@ Command or file                                        Description
 
 `ansi-named-colors`_                                   Display ANSI named color codes.
 
+`info-distro`_                                         Print an identifier for the host operating system
+                                                       distribution, with version information when available.
+                                                       On Linux, the command reads ``ID`` and ``VERSION_ID``
+                                                       from os-release data when available. For example, it
+                                                       can print ``ubuntu-22.04``. If no distribution ID is
+                                                       available, it prints ``linux``.
+
+                                                       For an unrecognized system, it prints ``unknown``
+                                                       and exits with status 1.
+
 `info-gcc`_                                            Report GCC tool information.
 
 `info-gcc-c-include`_                                  List existing GCC C header search directories.
 
 `info-gcc-c++-include`_                                List existing GCC C++ header search directories.
+
+`info-install-cmd`_                                    Print the detected operating system and example
+                                                       installation commands for supported package managers
+                                                       found in ``PATH``. Report recommended repositories or
+                                                       prerequisites when applicable.
+
+                                                       If ``info-distro`` reports ``unknown``, still check
+                                                       for package managers. If none is detected, print
+                                                       ``No standard package manager detected in PATH.``.
 
 `info-java`_                                           Report Java environment information.
 
@@ -4382,7 +4401,8 @@ Thanks!
 .. _Bash: https://en.wikipedia.org/wiki/Bash_(Unix_shell)
 .. _ibin/which-shell:  ibin/which-shell
 .. _ssh-agent-start:   ibin/do-ssh-agent-start
-
+.. _info-distro: bin/info-distro
+.. _info-install-cmd: bin/info-install-cmd
 
 .. ---------------------------------------------------------------------------
 
