@@ -4,7 +4,7 @@
 # Purpose   : Print information on how to install sofware on this host.
 # Created   : Monday, December 14 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-14 14:49:15 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-14 15:07:27 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -109,7 +109,7 @@ check_extra_repos() {
                     else
                         add_tip "  * Enable EPEL:         ${priv}dnf install epel-release"
                     fi
-                    add_tip "  * Install EPEL pkg:    ${priv}dnf install <pkg>  (or: ${priv}dnf --enablerepo=epel install <pkg>)"
+                    add_tip "  * Install EPEL pkg:    ${priv}dnf install <pkg>"
                 else
                     add_tip "  * EPEL active:         ${priv}dnf install <pkg>  (EPEL packages install via standard dnf)"
                 fi
