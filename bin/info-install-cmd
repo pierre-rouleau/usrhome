@@ -1,0 +1,271 @@
+#!/bin/sh
+# SH FILE: info-install-cmd
+#
+# Purpose   : Print information on how to install sofware on this host.
+# Created   : Monday, December 14 2026.
+# Author    : Pierre Rouleau <prouleau001@gmail.com>
+# Time-stamp: <2026-12-14 12:21:04 EST, updated by Pierre Rouleau>
+# ----------------------------------------------------------------------------
+# Module Description
+# ------------------
+#
+#
+
+
+# ----------------------------------------------------------------------------
+# Dependencies
+# ------------
+#
+#
+
+
+# ----------------------------------------------------------------------------
+# Code
+# ----
+#
+#
+
+# Ensure POSIX utilities are preferred on legacy Unix systems (e.g., Solaris)
+# Add /usr/xpg4/bin, a special directory on Solaris and illumos systems (like
+# OmniOS and OpenIndiana) that contains POSIX-compliant versions of standard
+# Unix commands.
+# xpg4 stands for:  X/Open Portability Guide Issue 4.
+if [ -d /usr/xpg4/bin ]; then
+    PATH="/usr/xpg4/bin:$PATH"
+fi
+
+# Reuse info-distro if installed in PATH, otherwise fall back to uname
+get_os_info_str() {
+    if command -v info-distro >/dev/null 2>&1; then
+        info-distro
+    else
+        uname -s 2>/dev/null | tr '[:upper:]' '[:lower:]'
+    fi
+}
+
+# Detect available privilege escalation command
+get_priv_cmd() {
+    if [ "$(id -u 2>/dev/null)" = "0" ]; then
+        printf '%s' ""
+    elif command -v sudo >/dev/null 2>&1; then
+        printf '%s' "sudo "
+    elif command -v doas >/dev/null 2>&1; then
+        printf '%s' "doas "
+    else
+        printf '%s' "su -c "
+    fi
+}
+
+# Check for missing extra repositories or prerequisite tools
+check_extra_repos() {
+    os_id="$1"
+    os_ver="$2"
+    priv="$3"
+    major_ver=$(printf '%s' "$os_ver" | sed 's/\..*//')
+    tips=""
+
+    case "$os_id" in
+        rhel|rocky|almalinux|centos|ol|scientific)
+            if command -v dnf >/dev/null 2>&1; then
+                repolist=$(dnf repolist --enabled 2>/dev/null)
+
+                # Check CRB (EL9+) or PowerTools (EL8)
+                if [ "$major_ver" = "8" ]; then
+                    if ! printf '%s\n' "$repolist" | grep -qi 'powertools'; then
+                        tips="${tips}  * Enable PowerTools: ${priv}dnf config-manager --set-enabled powertools\n"
+                    fi
+                else
+                    if ! printf '%s\n' "$repolist" | grep -qi 'crb'; then
+                        if [ "$os_id" = "rhel" ]; then
+                            tips="${tips}  * Enable CRB:        ${priv}subscription-manager repos --enable codeready-builder-for-rhel-${major_ver}-\$(arch)-rpms\n"
+                        else
+                            tips="${tips}  * Enable CRB:        ${priv}dnf config-manager --set-enabled crb\n"
+                        fi
+                    fi
+                fi
+
+                # Check EPEL
+                if ! printf '%s\n' "$repolist" | grep -qi '^epel'; then
+                    if [ "$os_id" = "rhel" ]; then
+                        tips="${tips}  * Enable EPEL:       ${priv}dnf install https://fedoraproject.org{major_ver}.noarch.rpm\n"
+                    else
+                        tips="${tips}  * Enable EPEL:       ${priv}dnf install epel-release\n"
+                    fi
+                fi
+            elif command -v yum >/dev/null 2>&1; then
+                repolist=$(yum repolist enabled 2>/dev/null)
+                if ! printf '%s\n' "$repolist" | grep -qi 'epel'; then
+                    tips="${tips}  * Enable EPEL:       ${priv}yum install epel-release\n"
+                fi
+            fi
+            ;;
+
+        fedora)
+            if command -v dnf >/dev/null 2>&1; then
+                repolist=$(dnf repolist --enabled 2>/dev/null)
+                if ! printf '%s\n' "$repolist" | grep -qi 'rpmfusion-free'; then
+                    tips="${tips}  * RPM Fusion (opt):  ${priv}dnf install https://rpmfusion.org(rpm -E %fedora).noarch.rpm\n"
+                fi
+            fi
+            ;;
+
+        ubuntu)
+            if ! grep -rqE '^[[:space:]]*deb[[:space:]].*universe' /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null; then
+                tips="${tips}  * Enable Universe:   ${priv}add-apt-repository universe && ${priv}apt update\n"
+            fi
+            ;;
+
+        debian)
+            if ! grep -rqE '^[[:space:]]*deb[[:space:]].*(contrib|non-free)' /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null; then
+                tips="${tips}  * Contrib/Non-free:  Add 'contrib non-free non-free-firmware' to /etc/apt/sources.list\n"
+            fi
+            ;;
+
+        alpine)
+            if ! grep -qE '^[[:space:]]*http.*/community' /etc/apk/repositories 2>/dev/null; then
+                tips="${tips}  * Community repo:    Uncomment the 'community' URL in /etc/apk/repositories && ${priv}apk update\n"
+            fi
+            ;;
+
+        arch)
+            if ! command -v yay >/dev/null 2>&1 && ! command -v paru >/dev/null 2>&1; then
+                tips="${tips}  * AUR Helper (opt):  Install 'yay' or 'paru' via git + makepkg for Arch User Repository packages\n"
+            fi
+            ;;
+
+        macos)
+            if ! command -v brew >/dev/null 2>&1; then
+                tips="${tips}  * Install Homebrew:  /bin/bash -c \"\$(curl -fsSL https://githubusercontent.com)\"\n"
+            fi
+            ;;
+    esac
+
+    if [ -n "$tips" ]; then
+        printf '\nRecommended extra repos / prerequisites (currently missing):\n'
+        printf '%b' "$tips"
+    fi
+}
+
+show_install_cmds() {
+    os_full=$(get_os_info_str)
+    os_id=$(printf '%s' "$os_full" | sed 's/-.*//')
+    os_ver=$(printf '%s' "$os_full" | sed -n 's/^[^-]*-//p')
+    priv=$(get_priv_cmd)
+    found=0
+
+    printf 'Detected OS: %s\n' "$os_full"
+    printf 'Install commands on this host:\n'
+
+    # 1. Native / System Package Managers
+    if command -v apt-get >/dev/null 2>&1; then
+        printf '  - Debian/Ubuntu (apt):    %sapt update && %sapt install <pkg>\n' "$priv" "$priv"
+        found=1
+    fi
+    if command -v dnf >/dev/null 2>&1; then
+        printf '  - RHEL/Fedora (dnf):      %sdnf install <pkg>\n' "$priv"
+        found=1
+    elif command -v yum >/dev/null 2>&1; then
+        printf '  - RHEL/CentOS (yum):      %syum install <pkg>\n' "$priv"
+        found=1
+    fi
+    if command -v pacman >/dev/null 2>&1; then
+        if [ "$os_id" = "msys2" ]; then
+            printf '  - MSYS2 (pacman):         pacman -S <pkg>\n'
+        else
+            printf '  - Arch Linux (pacman):    %spacman -S <pkg>\n' "$priv"
+        fi
+        found=1
+    fi
+    if command -v zypper >/dev/null 2>&1; then
+        printf '  - openSUSE (zypper):      %szypper install <pkg>\n' "$priv"
+        found=1
+    fi
+    if command -v apk >/dev/null 2>&1; then
+        printf '  - Alpine/OpenWrt (apk):   %sapk add <pkg>\n' "$priv"
+        found=1
+    fi
+    if command -v opkg >/dev/null 2>&1; then
+        printf '  - OpenWrt (opkg):         %sopkg update && %sopkg install <pkg>\n' "$priv" "$priv"
+        found=1
+    fi
+    if command -v emerge >/dev/null 2>&1; then
+        printf '  - Gentoo (Portage):       %semerge <pkg>\n' "$priv"
+        found=1
+    fi
+    if command -v xbps-install >/dev/null 2>&1; then
+        printf '  - Void Linux (xbps):      %sxbps-install -S <pkg>\n' "$priv"
+        found=1
+    fi
+
+    # 2. BSD & Unix Package Managers
+    if command -v pkg >/dev/null 2>&1; then
+        if [ "$os_id" = "android" ]; then
+            printf '  - Termux (pkg):           pkg install <pkg>\n'
+        else
+            printf '  - FreeBSD/Solaris (pkg):  %spkg install <pkg>\n' "$priv"
+        fi
+        found=1
+    fi
+    if command -v pkgin >/dev/null 2>&1; then
+        printf '  - NetBSD/SmartOS (pkgin): %spkgin install <pkg>\n' "$priv"
+        found=1
+    fi
+    if command -v pkg_add >/dev/null 2>&1; then
+        printf '  - OpenBSD/NetBSD:         %spkg_add <pkg>\n' "$priv"
+        found=1
+    fi
+    if command -v installp >/dev/null 2>&1; then
+        printf '  - IBM AIX (installp):     %sinstallp -acgXd <device/dir> <fileset>\n' "$priv"
+        found=1
+    fi
+    if command -v swinstall >/dev/null 2>&1; then
+        printf '  - HP-UX (swinstall):      %sswinstall -s <depot> <pkg>\n' "$priv"
+        found=1
+    fi
+    if command -v pkgman >/dev/null 2>&1; then
+        printf '  - Haiku (pkgman):         pkgman install <pkg>\n'
+        found=1
+    fi
+
+    # 3. macOS Package Managers
+    if command -v brew >/dev/null 2>&1; then
+        printf '  - Homebrew (brew):        brew install <pkg>\n'
+        found=1
+    fi
+    if command -v port >/dev/null 2>&1; then
+        printf '  - MacPorts (port):        %sport install <pkg>\n' "$priv"
+        found=1
+    fi
+    if [ "$os_id" = "macos" ] && command -v installer >/dev/null 2>&1; then
+        printf '  - macOS Local Package:    %sinstaller -pkg <file.pkg> -target /\n' "$priv"
+        found=1
+    fi
+
+    # 4. Cross-Platform / Universal Package Managers
+    if command -v nix-env >/dev/null 2>&1 || command -v nix >/dev/null 2>&1; then
+        printf '  - Nix:                    nix profile install nixpkgs#<pkg> (or nix-env -iA nixpkgs.<pkg>)\n'
+        found=1
+    fi
+    if command -v flatpak >/dev/null 2>&1; then
+        printf '  - Flatpak:                flatpak install <remote> <app-id>\n'
+        found=1
+    fi
+    if command -v snap >/dev/null 2>&1; then
+        printf '  - Snap:                   %ssnap install <pkg>\n' "$priv"
+        found=1
+    fi
+
+    if [ "$found" -eq 0 ]; then
+        printf '  - No standard package manager detected in PATH.\n'
+    fi
+
+    # Print missing extra repositories / prerequisites
+    check_extra_repos "$os_id" "$os_ver" "$priv"
+}
+
+# ----------------------------------------------------------------------------
+# Print information on how to install sofware on this host
+
+show_install_cmds
+
+# ----------------------------------------------------------------------------
