@@ -2425,6 +2425,15 @@ Command or file                                        Description
 
 `info-gcc-c++-include`_                                List existing GCC C++ header search directories.
 
+`info-install-cmd`_                                    Print the detected operating system and example
+                                                       installation commands for supported package managers
+                                                       found in ``PATH``. Report recommended repositories or
+                                                       prerequisites when applicable.
+
+                                                       If ``info-distro`` reports ``unknown``, still check
+                                                       for package managers. If none is detected, print
+                                                       ``No standard package manager detected in PATH.``.
+
 `info-java`_                                           Report Java environment information.
 
 `info-lisp`_                                           Report the selected Lisp implementation.
@@ -4393,6 +4402,7 @@ Thanks!
 .. _ibin/which-shell:  ibin/which-shell
 .. _ssh-agent-start:   ibin/do-ssh-agent-start
 .. _info-distro: bin/info-distro
+.. _info-install-cmd: bin/info-install-cmd
 
 .. ---------------------------------------------------------------------------
 
