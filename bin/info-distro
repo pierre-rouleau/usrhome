@@ -4,7 +4,7 @@
 # Purpose   : Print information about the OS distribution (Linux distro, etc...).
 # Created   : Monday, December 14 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-14 12:00:32 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-14 12:44:17 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -25,6 +25,10 @@
 #
 
 # Ensure POSIX utilities are preferred on legacy Unix systems (e.g., Solaris)
+# Add /usr/xpg4/bin, a special directory on Solaris and illumos systems (like
+# OmniOS and OpenIndiana) that contains POSIX-compliant versions of standard
+# Unix commands.
+# xpg4 stands for:  X/Open Portability Guide Issue 4.
 if [ -d /usr/xpg4/bin ]; then
     PATH="/usr/xpg4/bin:$PATH"
 fi
@@ -36,9 +40,13 @@ get_os_info() {
     case "$sys" in
         Linux)
             # Check for Android / Termux first
-            if [ -n "$TERMUX_VERSION" ] || command -v getprop >/dev/null 2>&1; then
-                ver=$(getprop ro.build.version.release 2>/dev/null)
-                printf '%s\n' "${ver:+android-$ver}${ver:-android}"
+            ver=""
+            if command -v getprop >/dev/null 2>&1; then
+                ver=$(getprop ro.build.version.release 2>/dev/null) || ver=""
+            fi
+
+            if [ -n "$TERMUX_VERSION" ] || [ -n "$ver" ]; then
+                printf '%s\n' "android${ver:+-$ver}"
                 return 0
             fi
 
@@ -69,15 +77,15 @@ get_os_info() {
             os=$(printf '%s' "$sys" | tr '[:upper:]' '[:lower:]')
             # Strip build suffixes like -RELEASE or -STABLE
             ver=$(printf '%s' "$rel" | sed 's/-.*//')
-            printf '%s\n' "${ver:+$os-$ver}${ver:-$os}"
+            printf '%s\n' "$os${ver:+-$ver}"
             ;;
 
         Darwin)
             if command -v sw_vers >/dev/null 2>&1; then
                 ver=$(sw_vers -productVersion 2>/dev/null)
-                printf '%s\n' "${ver:+macos-$ver}${ver:-macos}"
+                printf 'darwin: macos-%s\n' "$ver"
             else
-                printf '%s\n' "darwin"
+                printf 'darwin\n'
             fi
             ;;
 

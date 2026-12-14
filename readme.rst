@@ -2409,6 +2409,16 @@ Command or file                                        Description
 
 `ansi-named-colors`_                                   Display ANSI named color codes.
 
+`info-distro`_                                         Print an identifier for the host operating system
+                                                       distribution, with version information when available.
+                                                       On Linux, the command reads ``ID`` and ``VERSION_ID``
+                                                       from os-release data when available. For example, it
+                                                       can print ``ubuntu-22.04``. If no distribution ID is
+                                                       available, it prints ``linux``.
+
+                                                       For an unrecognized system, it prints ``unknown``
+                                                       and exits with status 1.
+
 `info-gcc`_                                            Report GCC tool information.
 
 `info-gcc-c-include`_                                  List existing GCC C header search directories.
@@ -4382,7 +4392,7 @@ Thanks!
 .. _Bash: https://en.wikipedia.org/wiki/Bash_(Unix_shell)
 .. _ibin/which-shell:  ibin/which-shell
 .. _ssh-agent-start:   ibin/do-ssh-agent-start
-
+.. _info-distro: bin/info-distro
 
 .. ---------------------------------------------------------------------------
 
