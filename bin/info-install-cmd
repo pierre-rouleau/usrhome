@@ -4,7 +4,7 @@
 # Purpose   : Print information on how to install sofware on this host.
 # Created   : Monday, December 14 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-14 13:24:02 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-14 15:07:27 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -56,6 +56,12 @@ get_priv_cmd() {
     fi
 }
 
+# Helper to append a formatted line safely without printf format issues
+add_tip() {
+    tips="${tips}${1}
+"
+}
+
 # Check for missing extra repositories or prerequisite tools
 check_extra_repos() {
     os_id="$1"
@@ -69,33 +75,52 @@ check_extra_repos() {
             if command -v dnf >/dev/null 2>&1; then
                 repolist=$(dnf repolist --enabled 2>/dev/null)
 
-                # Check CRB (EL9+) or PowerTools (EL8)
+                # 1. Check CRB (EL9+) / PowerTools (EL8) / CodeReady Builder
                 if [ "$major_ver" = "8" ]; then
-                    if ! printf '%s\n' "$repolist" | grep -qi 'powertools'; then
-                        tips="${tips}  * Enable PowerTools: ${priv}dnf config-manager --set-enabled powertools\n"
+                    if ! printf '%s\n' "$repolist" | grep -qiE 'powertools|codeready'; then
+                        if [ "$os_id" = "rhel" ]; then
+                            add_tip "  * Enable CRB:          ${priv}subscription-manager repos --enable codeready-builder-for-rhel-8-\$(arch)-rpms"
+                        elif [ "$os_id" = "ol" ]; then
+                            add_tip "  * Enable CRB:          ${priv}dnf config-manager --set-enabled ol8_codeready_builder"
+                        else
+                            add_tip "  * Enable PowerTools:   ${priv}dnf config-manager --set-enabled powertools"
+                        fi
                     fi
                 else
-                    if ! printf '%s\n' "$repolist" | grep -qi 'crb'; then
+                    if ! printf '%s\n' "$repolist" | grep -qiE 'crb|codeready'; then
                         if [ "$os_id" = "rhel" ]; then
-                            tips="${tips}  * Enable CRB:        ${priv}subscription-manager repos --enable codeready-builder-for-rhel-${major_ver}-\$(arch)-rpms\n"
+                            add_tip "  * Enable CRB:          ${priv}subscription-manager repos --enable codeready-builder-for-rhel-${major_ver}-\$(arch)-rpms"
+                        elif [ "$os_id" = "ol" ]; then
+                            add_tip "  * Enable CRB:          ${priv}dnf config-manager --set-enabled ol${major_ver}_codeready_builder"
                         else
-                            tips="${tips}  * Enable CRB:        ${priv}dnf config-manager --set-enabled crb\n"
+                            add_tip "  * Enable CRB:          ${priv}dnf config-manager --set-enabled crb"
                         fi
                     fi
                 fi
 
-                # Check EPEL
-                if ! printf '%s\n' "$repolist" | grep -qi '^epel'; then
+                # 2. Check EPEL
+                if ! printf '%s\n' "$repolist" | grep -qi 'epel'; then
                     if [ "$os_id" = "rhel" ]; then
-                        tips="${tips}  * Enable EPEL:       ${priv}dnf install https://fedoraproject.org{major_ver}.noarch.rpm\n"
+                        add_tip "  * Enable EPEL:         ${priv}dnf install https://dl.fedoraproject.org/pub/epel/epel-release-latest-${major_ver}.noarch.rpm"
+                    elif [ "$os_id" = "ol" ]; then
+                        add_tip "  * Enable EPEL:         ${priv}dnf install oracle-epel-release-el${major_ver}"
+                    elif [ "$os_id" = "centos" ] && [ "$major_ver" = "9" ]; then
+                        add_tip "  * Enable EPEL:         ${priv}dnf install epel-release epel-next-release"
                     else
-                        tips="${tips}  * Enable EPEL:       ${priv}dnf install epel-release\n"
+                        add_tip "  * Enable EPEL:         ${priv}dnf install epel-release"
                     fi
+                    add_tip "  * Install EPEL pkg:    ${priv}dnf install <pkg>"
+                else
+                    add_tip "  * EPEL active:         ${priv}dnf install <pkg>  (EPEL packages install via standard dnf)"
                 fi
             elif command -v yum >/dev/null 2>&1; then
                 repolist=$(yum repolist enabled 2>/dev/null)
                 if ! printf '%s\n' "$repolist" | grep -qi 'epel'; then
-                    tips="${tips}  * Enable EPEL:       ${priv}yum install epel-release\n"
+                    if [ "$os_id" = "rhel" ]; then
+                        add_tip "  * Enable EPEL:         ${priv}yum install https://dl.fedoraproject.org/pub/epel/epel-release-latest-${major_ver}.noarch.rpm"
+                    else
+                        add_tip "  * Enable EPEL:         ${priv}yum install epel-release"
+                    fi
                 fi
             fi
             ;;
@@ -104,45 +129,45 @@ check_extra_repos() {
             if command -v dnf >/dev/null 2>&1; then
                 repolist=$(dnf repolist --enabled 2>/dev/null)
                 if ! printf '%s\n' "$repolist" | grep -qi 'rpmfusion-free'; then
-                    tips="${tips}  * RPM Fusion (opt):  ${priv}dnf install https://rpmfusion.org(rpm -E %fedora).noarch.rpm\n"
+                    add_tip "  * RPM Fusion (opt):    ${priv}dnf install https://rpmfusion.org(rpm -E %fedora).noarch.rpm"
                 fi
             fi
             ;;
 
         ubuntu)
             if ! grep -rqE '^[[:space:]]*deb[[:space:]].*universe' /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null; then
-                tips="${tips}  * Enable Universe:   ${priv}add-apt-repository universe && ${priv}apt update\n"
+                add_tip "  * Enable Universe:     ${priv}add-apt-repository universe && ${priv}apt update"
             fi
             ;;
 
         debian)
             if ! grep -rqE '^[[:space:]]*deb[[:space:]].*(contrib|non-free)' /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null; then
-                tips="${tips}  * Contrib/Non-free:  Add 'contrib non-free non-free-firmware' to /etc/apt/sources.list\n"
+                add_tip "  * Contrib/Non-free:    Add 'contrib non-free non-free-firmware' to /etc/apt/sources.list"
             fi
             ;;
 
         alpine)
             if ! grep -qE '^[[:space:]]*http.*/community' /etc/apk/repositories 2>/dev/null; then
-                tips="${tips}  * Community repo:    Uncomment the 'community' URL in /etc/apk/repositories && ${priv}apk update\n"
+                add_tip "  * Community repo:      Uncomment the 'community' URL in /etc/apk/repositories && ${priv}apk update"
             fi
             ;;
 
         arch)
             if ! command -v yay >/dev/null 2>&1 && ! command -v paru >/dev/null 2>&1; then
-                tips="${tips}  * AUR Helper (opt):  Install 'yay' or 'paru' via git + makepkg for Arch User Repository packages\n"
+                add_tip "  * AUR Helper (opt):    Install 'yay' or 'paru' via git + makepkg for Arch User Repository packages"
             fi
             ;;
 
         macos)
             if ! command -v brew >/dev/null 2>&1; then
-                tips="${tips}  * Install Homebrew:  /bin/bash -c \"\$(curl -fsSL https://githubusercontent.com)\"\n"
+                add_tip "  * Install Homebrew:    /bin/bash -c \"\$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\""
             fi
             ;;
     esac
 
     if [ -n "$tips" ]; then
-        printf '\nRecommended extra repos / prerequisites (currently missing):\n'
-        printf '%b' "$tips"
+        printf '\nExtra repositories & EPEL/CRB status:\n'
+        printf '%s' "$tips"
     fi
 }
 
