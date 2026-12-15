@@ -4,7 +4,7 @@
 # Purpose   : Check End-Of-Line format; report inconsistencies.
 # Created   : Tuesday, December 15 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-15 11:06:26 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-15 17:06:45 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -17,7 +17,7 @@
 # Dependencies
 # ------------
 #
-#  USRHOME, POSIX script, awk.
+#  USRHOME, POSIX script, awk, tail, od, tr.
 
 # ----------------------------------------------------------------------------
 # Code
