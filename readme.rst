@@ -1772,6 +1772,18 @@ Code Analysis Commands
 ====================================================== ===========================================================================
 Command or file                                        Description
 ====================================================== ===========================================================================
+`eol-chk`_                                             Check end-of-line consistency in text file.  Report any inconsistency (when
+                                                       the file contains a mix of LF, CR, and CRLF end-of-lines) and report when
+                                                       a file is missing the end-of-line that should be present at the end of the
+                                                       file.
+
+                                                       Detecting files with inconsistent end of lines is often found in projects
+                                                       where team members do not have a good understanding of the impact of version
+                                                       control systems and the tools they use when editing files that are edited
+                                                       in both Unix-like OS and Windows.
+                                                       It's one of many awareness aspect where using a good editor like Emacs can
+                                                       help.
+
 `lint-sh`_                                             Analyze one shell script file or all shell script files in a directory
                                                        tree, performing validation checks that ShellCheck does not do. With ``-s``
                                                        or ``-S``, also execute ShellCheck. All USRHOME executable and source shell
@@ -2402,77 +2414,77 @@ Command or file                    Description
 System and process information
 ------------------------------
 
-====================================================== ===========================================================================
-Command or file                                        Description
-====================================================== ===========================================================================
-`ansi-colors`_                                         Display ANSI color codes.
+====================================== ===========================================================================
+Command or file                        Description
+====================================== ===========================================================================
+`ansi-colors`_                         Display ANSI color codes.
 
-`ansi-named-colors`_                                   Display ANSI named color codes.
+`ansi-named-colors`_                   Display ANSI named color codes.
 
-`info-distro`_                                         Print an identifier for the host operating system
-                                                       distribution, with version information when available.
-                                                       On Linux, the command reads ``ID`` and ``VERSION_ID``
-                                                       from os-release data when available. For example, it
-                                                       can print ``ubuntu-22.04``. If no distribution ID is
-                                                       available, it prints ``linux``.
+`info-distro`_                         Print an identifier for the host operating system
+                                       distribution, with version information when available.
+                                       On Linux, the command reads ``ID`` and ``VERSION_ID``
+                                       from os-release data when available. For example, it
+                                       can print ``ubuntu-22.04``. If no distribution ID is
+                                       available, it prints ``linux``.
 
-                                                       For an unrecognized system, it prints ``unknown``
-                                                       and exits with status 1.
+                                       For an unrecognized system, it prints ``unknown``
+                                       and exits with status 1.
 
-`info-gcc`_                                            Report GCC tool information.
+`info-gcc`_                            Report GCC tool information.
 
-`info-gcc-c-include`_                                  List existing GCC C header search directories.
+`info-gcc-c-include`_                  List existing GCC C header search directories.
 
-`info-gcc-c++-include`_                                List existing GCC C++ header search directories.
+`info-gcc-c++-include`_                List existing GCC C++ header search directories.
 
-`info-install-cmd`_                                    Print the detected operating system and example
-                                                       installation commands for supported package managers
-                                                       found in ``PATH``. Report recommended repositories or
-                                                       prerequisites when applicable.
+`info-install-cmd`_                    Print the detected operating system and example
+                                       installation commands for supported package managers
+                                       found in ``PATH``. Report recommended repositories or
+                                       prerequisites when applicable.
 
-                                                       If ``info-distro`` reports ``unknown``, still check
-                                                       for package managers. If none is detected, print
-                                                       ``No standard package manager detected in PATH.``.
+                                       If ``info-distro`` reports ``unknown``, still check
+                                       for package managers. If none is detected, print
+                                       ``No standard package manager detected in PATH.``.
 
-`info-java`_                                           Report Java environment information.
+`info-java`_                           Report Java environment information.
 
-`info-lisp`_                                           Report the selected Lisp implementation.
+`info-lisp`_                           Report the selected Lisp implementation.
 
-`info-versions`_                                       Report available language tool versions.
+`info-versions`_                       Report available language tool versions.
 
-`info-os`_                                             Print operating-system information.
+`info-os`_                             Print operating-system information.
 
-`info-screen`_                                         Report whether the shell is in a GNU screen session.
+`info-screen`_                         Report whether the shell is in a GNU screen session.
 
-`pidcwd`_                                              Report a process's working directory. Use ``pwdx`` when available,
-                                                       otherwise ``lsof`` and ``awk``.
+`pidcwd`_                              Report a process's working directory. Use ``pwdx`` when available,
+                                       otherwise ``lsof`` and ``awk``.
 
-`ps-list`_                                             List process information.
+`ps-list`_                             List process information.
 
-`ps-emacs`_                                            List Emacs processes.
+`ps-emacs`_                            List Emacs processes.
 
-`ps-erlang`_                                           List Erlang processes running in terminals.
+`ps-erlang`_                           List Erlang processes running in terminals.
 
-`ps-perl`_                                             List Perl processes running in terminals.
+`ps-perl`_                             List Perl processes running in terminals.
 
-`ps-python`_                                           List Python processes running in terminals.
+`ps-python`_                           List Python processes running in terminals.
 
-`pstree-for`_ ``PID]``                                 Print the process tree for PID. If PID is not specified, use the process ID
-                                                       of the current process.
+`pstree-for`_ ``PID]``                 Print the process tree for PID. If PID is not specified, use the process ID
+                                       of the current process.
 
-`shell-age`_                                           Report when the shell opened and its age.
+`shell-age`_                           Report when the shell opened and its age.
 
-`show-binutils`_                                       List the availability of GNU binutils commands.
+`show-binutils`_                       List the availability of GNU binutils commands.
 
-`show-perl-inc`_                                       Print Perl's ``@INC`` search directories.
+`show-perl-inc`_                       Print Perl's ``@INC`` search directories.
 
-`ssh-agent-isit-running`_                              Check whether the agent selected by ``SSH_AUTH_SOCKS`` responds.
-                                                       If this environment variable is not set report it.
+`ssh-agent-isit-running`_              Check whether the agent selected by ``SSH_AUTH_SOCKS`` responds.
+                                       If this environment variable is not set report it.
 
-                                                       If ``SSH_AUTH_SOCK`` is unset or empty, use `ssh-agent-start`_
-                                                       to start an agent. An unreachable configured socket produces
-                                                       an error and remains unchanged.
-====================================================== ===========================================================================
+                                       If ``SSH_AUTH_SOCK`` is unset or empty, use `ssh-agent-start`_
+                                       to start an agent. An unreachable configured socket produces
+                                       an error and remains unchanged.
+====================================== ===========================================================================
 
 
 Other Command Shortcuts
@@ -2490,38 +2502,38 @@ Command or file                    Description
 Platform-specific scripts
 -------------------------
 
-======================================================== ===========================================================================
-Command or file                                          Description
-======================================================== ===========================================================================
-`au-longest-typename`_                                   Report the maximum audit record type length.
+===================================== ===========================================================================
+Command or file                       Description
+===================================== ===========================================================================
+`au-longest-typename`_                Report the maximum audit record type length.
 
-`au-format (Linux)`_                                     Format audit log records from standard input. The Linux and macOS
-                                                         implementations have different dependencies.
+`au-format (Linux)`_                  Format audit log records from standard input. The Linux and macOS
+                                      implementations have different dependencies.
 
-`au-format (macOS)`_                                     Format audit log records from standard input. The Linux and macOS
-                                                         implementations have different dependencies.
+`au-format (macOS)`_                  Format audit log records from standard input. The Linux and macOS
+                                      implementations have different dependencies.
 
-`au-convert-date (Linux)`_                               Marked obsolete; use ``au-format``.
+`au-convert-date (Linux)`_            Marked obsolete; use ``au-format``.
 
-`au-convert-date (macOS)`_                               Older audit timestamp filter.
+`au-convert-date (macOS)`_            Older audit timestamp filter.
 
-`au-gensyscall-lookup`_                                  Generate an AWK system-call lookup table using ``ausyscall``.
+`au-gensyscall-lookup`_               Generate an AWK system-call lookup table using ``ausyscall``.
 
-`tail-audit4avc`_                                        Follow the audit log and format AVC and SYSCALL records.
+`tail-audit4avc`_                     Follow the audit log and format AVC and SYSCALL records.
 
-`gnopen`_                                                Open a directory with ``gnome-open``.
+`gnopen`_                             Open a directory with ``gnome-open``.
 
-`finder-show-hidden`_                                    Change Finder's hidden-file preference and restart Finder.
+`finder-show-hidden`_                 Change Finder's hidden-file preference and restart Finder.
 
-`finder-hide-hidden`_                                    Change Finder's hidden-file preference and restart Finder.
+`finder-hide-hidden`_                 Change Finder's hidden-file preference and restart Finder.
 
-`macos-fix-iworks`_                                      Change supported iWork application preferences to suppress upgrade prompts.
-                                                         Can back up preferences first.
+`macos-fix-iworks`_                   Change supported iWork application preferences to suppress upgrade prompts.
+                                      Can back up preferences first.
 
-`f-numbers`_                                             Template alias for macOS Numbers files. It must be installed locally. List
-                                                         files in the directory tree; skip hidden files by default when ``fd`` is
-                                                         used.
-======================================================== ===========================================================================
+`f-numbers`_                          Template alias for macOS Numbers files. It must be installed locally. List
+                                      files in the directory tree; skip hidden files by default when ``fd`` is
+                                      used.
+===================================== ===========================================================================
 
 
 SELinux utilities
@@ -2537,24 +2549,24 @@ security context labels when ``getenforce`` is available. The scripts in
 ``bin/linux/selinux`` may require an explicit path because the directory
 is not automatically added to ``PATH``.
 
-============================================================ ===========================================================================
-Command or file                                              Description
-============================================================ ===========================================================================
-`do-se-env-check`_                                           Validate the SELinux policy development environment for the SELinux
-                                                             helpers.
+======================================= ===========================================================================
+Command or file                         Description
+======================================= ===========================================================================
+`do-se-env-check`_                      Validate the SELinux policy development environment for the SELinux
+                                        helpers.
 
-`se-build-te`_                                               Build SELinux policy files.
+`se-build-te`_                          Build SELinux policy files.
 
-`se-find-definition`_                                        Locate policy definitions.
+`se-find-definition`_                   Locate policy definitions.
 
-`se-find-interface`_                                         Locate policy interfaces.
+`se-find-interface`_                    Locate policy interfaces.
 
-`se-show-definition`_                                        Show policy definitions.
+`se-show-definition`_                   Show policy definitions.
 
-`se-show-interface`_                                         Show policy interfaces.
+`se-show-interface`_                    Show policy interfaces.
 
-`se-show-rpms`_                                              Report selected SELinux RPMs.
-============================================================ ===========================================================================
+`se-show-rpms`_                         Report selected SELinux RPMs.
+======================================= ===========================================================================
 
 
 Internal and setup scripts
@@ -2563,57 +2575,57 @@ Internal and setup scripts
 These files include helpers, sourced environment scripts, setup scripts,
 and tests. SSH base scripts are described in the `SSH helper documentation`_.
 
-======================================================================== ===========================================================================
-Command or file                                                          Description
-======================================================================== ===========================================================================
-`envfor-cmds`_                                                           Read SSH target settings.
+======================================== ===========================================================================
+Command or file                          Description
+======================================== ===========================================================================
+`envfor-cmds`_                           Read SSH target settings.
 
-`from-remote`_                                                           Implement remote-to-local file copies.
+`from-remote`_                           Implement remote-to-local file copies.
 
-`from-remote-dir`_                                                       Implement remote-to-local directory copies.
+`from-remote-dir`_                       Implement remote-to-local directory copies.
 
-`to-remote`_                                                             Implement local-to-remote file copies.
+`to-remote`_                             Implement local-to-remote file copies.
 
-`to-remote-dir`_                                                         Implement local-to-remote directory copies.
+`to-remote-dir`_                         Implement local-to-remote directory copies.
 
-`ssh4-scoped`_                                                           Implement an SSH connection.
+`ssh4-scoped`_                           Implement an SSH connection.
 
-`audit-formatting filters`_                                              ``au-extra-format*.awk``, ``au-log-lineup*.awk``, and
-                                                                         ``au-log-syscall2name.awk`` format audit records.
+`audit-formatting filters`_              ``au-extra-format*.awk``, ``au-log-lineup*.awk``, and
+                                         ``au-log-syscall2name.awk`` format audit records.
 
-`process-formatting filters`_                                            ``ps-emacs.awk`` filters Emacs process records; ``ps-*-format.awk`` files
-                                                                         format records for the process commands.
+`process-formatting filters`_            ``ps-emacs.awk`` filters Emacs process records; ``ps-*-format.awk`` files
+                                         format records for the process commands.
 
-`change_prompt`_                                                         Apply prompt changes.
+`change_prompt`_                         Apply prompt changes.
 
-`do-extend-manpath`_                                                     Prepare ``MANPATH`` for extension.
+`do-extend-manpath`_                     Prepare ``MANPATH`` for extension.
 
-`fpath.sh`_                                                              Define path-relationship functions.
+`fpath.sh`_                              Define path-relationship functions.
 
-`setfor-bash-common`_                                                    Define Bash-specific functions used during configuration.
+`setfor-bash-common`_                    Define Bash-specific functions used during configuration.
 
-`setfor-zsh-common`_                                                     Define Zsh-specific functions used during configuration.
+`setfor-zsh-common`_                     Define Zsh-specific functions used during configuration.
 
-`print-utilities.sh`_                                                    Define shared print, warning, and error functions. Suppress output unless
-                                                                         ``USRHOME_PRINT_ENABLED`` is ``1`` and ``TERM`` is set, nonempty, and not
-                                                                         ``dumb``. The stderr functions also apply the stderr destination rule
-                                                                         described in the print policy.
+`print-utilities.sh`_                    Define shared print, warning, and error functions. Suppress output unless
+                                         ``USRHOME_PRINT_ENABLED`` is ``1`` and ``TERM`` is set, nonempty, and not
+                                         ``dumb``. The stderr functions also apply the stderr destination rule
+                                         described in the print policy.
 
-`macos_bin_bash.sh`_                                                     Launch a login Bash shell for a macOS Terminal profile.
+`macos_bin_bash.sh`_                     Launch a login Bash shell for a macOS Terminal profile.
 
-`macos_homebrew_gnu_bash.bash`_                                          Launch a login Bash shell for a macOS Terminal profile.
+`macos_homebrew_gnu_bash.bash`_          Launch a login Bash shell for a macOS Terminal profile.
 
-`create-gcc-as-gcc15.sh`_                                                Create GCC 15 toolchain links for Apple Silicon Homebrew.
+`create-gcc-as-gcc15.sh`_                Create GCC 15 toolchain links for Apple Silicon Homebrew.
 
-`setup-beyond-compare`_                                                  Create command links for an installed application.
+`setup-beyond-compare`_                  Create command links for an installed application.
 
-`setup-hammerspoon`_                                                     Create command links for an installed application.
+`setup-hammerspoon`_                     Create command links for an installed application.
 
-`do-user-bash-profile.bash`_                                             Template for user-specific login Bash configuration.
+`do-user-bash-profile.bash`_             Template for user-specific login Bash configuration.
 
-`test/run-tests`_                                                        Run ``test/test-sanitize-path.sh`` with available shells. Run from the
-                                                                         repository root with ``./test/run-tests``.
-======================================================================== ===========================================================================
+`test/run-tests`_                        Run ``test/test-sanitize-path.sh`` with available shells. Run from the
+                                         repository root with ``./test/run-tests``.
+======================================== ===========================================================================
 
 Command and Script Organization
 ===============================
@@ -4403,6 +4415,7 @@ Thanks!
 .. _ssh-agent-start:   ibin/do-ssh-agent-start
 .. _info-distro: bin/info-distro
 .. _info-install-cmd: bin/info-install-cmd
+.. _eol-chk:          bin/eol-chk
 
 .. ---------------------------------------------------------------------------
 
