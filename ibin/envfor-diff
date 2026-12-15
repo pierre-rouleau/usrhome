@@ -4,7 +4,7 @@
 # Purpose   : Set the diff program to use in the current shell.
 # Created   : Wednesday, May  1 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-08 08:44:19 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-14 20:37:54 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -37,9 +37,9 @@
 print_usage()
 {
     printf "\
-use-diff: Select the program used by the diff command in the current shell.
-          Stores this value inside the USRHOME_DIFF environment variable,
-          for use by the USRHOME diff script.
+use-diff: Select the diff program used by the USRHOME diff, diffo and
+          mk-diffo in the current shell.
+          Stores this value inside the USRHOME_DIFF environment variable.
 
 Usage: use-diff [PROGRAM-NICKNAME]
 
@@ -56,6 +56,11 @@ Supported PROGRAM-NICKNAME:
 
 if [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
     print_usage
+    if [ -n "$USRHOME_DIFF" ]; then
+        printf -- "Currently using: %s\n" "$USRHOME_DIFF"
+    else
+        printf -- "Currently using: diff\n"
+    fi
     return 0
 fi
 
@@ -70,8 +75,26 @@ case "$1" in
         USRHOME_DIFF="diff"
         ;;
 
-    diff-u | bcomp | bcompare | svndiff-diff | svndiff-bcomp | svndiff-bcompare)
+    diff-u | svndiff-diff )
         USRHOME_DIFF="$1"
+        ;;
+
+    bcomp | svndiff-bcomp)
+        if command -v bcomp > /dev/null 2>&1; then
+            USRHOME_DIFF="$1"
+        else
+            usrhome_printf_error "Beyond Compare bcomp is not in PATH. Is it installed?"
+            return 1
+        fi
+        ;;
+
+    bcompare | svndiff-bcompare)
+        if command -v bcompare > /dev/null 2>&1; then
+            USRHOME_DIFF="$1"
+        else
+            usrhome_printf_error "Beyond Compare bcompare is not in PATH.  Is it installed?"
+            return 1
+        fi
         ;;
 
     *)
