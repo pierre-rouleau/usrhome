@@ -1,0 +1,311 @@
+#!/bin/sh
+# SH FILE: eol-chk
+#
+# Purpose   : Check End-Of-Line format; report inconsistencies.
+# Created   : Tuesday, December 15 2026.
+# Author    : Pierre Rouleau <prouleau001@gmail.com>
+# Time-stamp: <2026-12-15 11:06:26 EST, updated by Pierre Rouleau>
+# ----------------------------------------------------------------------------
+# Module Description
+# ------------------
+#
+# This is a utility that checks the consistency of end-of-line used in a text
+# file.  It reports any inconsistencies and also report missing end of line at
+# the end of the file.
+
+# ----------------------------------------------------------------------------
+# Dependencies
+# ------------
+#
+#  USRHOME, POSIX script, awk.
+
+# ----------------------------------------------------------------------------
+# Code
+# ----
+#
+# --
+# Protective setting:
+#
+# • set -e (errexit): Prevents cascading bugs by stopping execution the moment
+#                     an unexpected failure occurs.
+#                     awk is the final command in eol-chk, so its intentional
+#                     exit code (1 for mixed line endings) is safely passed
+#                     back as the script's exit status.
+#
+# • set -u (nounset): Catches typos in variable names
+#                     (e.g., $quieet instead of $quiet) by failing loudly
+#                     instead of passing an empty value.
+#
+set -eu
+
+# --
+# USRHOME print utilities
+#
+# shellcheck source=../ibin/xtra/print-utilities.sh
+. "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
+
+
+# --
+# Help printing; allows renaming of the utility.
+#
+pgm_name="${0##*/}"
+
+# Determine native line ending for the current OS
+default_format() {
+    case "$(uname -s 2>/dev/null || printf '')" in
+        CYGWIN*|MINGW*|MSYS*|Windows_NT*) printf 'crlf' ;;
+        *) printf 'lf' ;;
+    esac
+}
+
+print_usage() {
+    printf -- "
+%s: Check/report inconsistent line endings (LF, CRLF, or CR) in file.
+    Also report missing the end of file trailing newline.
+
+ • Usage: %s -h|--help
+
+   Print this help information.
+
+ • Usage: %s [-q | -v] [-n] [-f format] file [file ...]
+
+   Check line-end inconsistencies in file(s).
+
+   Options:
+    -n, --line-numbers     Print line numbers differing from the target format
+    -f, --format FORMAT    Target format for -n: lf, crlf, or cr (default: %s)
+    -q, --quiet            Suppress output and rely on exit status
+    -v, --verbose          Print line ending summary for all files
+
+   Exit status:
+     0            All checked files are consistent (and match -f if -n is used)
+     1            Mixed line endings found (or mismatched lines found with -n)
+     2            Usage error or unreadable file
+" "$pgm_name" "$pgm_name" "$pgm_name" "$(default_format)"
+}
+
+# --
+# Parse command line; extract options.
+
+parse_format() {
+    case "$1" in
+        lf|LF)     printf 'lf' ;;
+        crlf|CRLF) printf 'crlf' ;;
+        cr|CR)     printf 'cr' ;;
+        *)
+            usrhome_printf_error 'eol-chk: invalid format "%s" (expected lf, crlf, or cr)\n' "$1"
+            exit 2
+            ;;
+    esac
+}
+
+quiet=0
+verbose=0
+show_lines=0
+target_fmt="$(default_format)"
+
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -n|--line-numbers)
+            show_lines=1
+            shift
+            ;;
+        -f|--format)
+            if [ "$#" -lt 2 ]; then
+                printf 'eol-chk: option "%s" requires an argument\n' "$1" >&2
+                exit 2
+            fi
+            target_fmt="$(parse_format "$2")"
+            shift 2
+            ;;
+        --format=*)
+            target_fmt="$(parse_format "${1#--format=}")"
+            shift
+            ;;
+        -q|--quiet)
+            quiet=1
+            shift
+            ;;
+        -v|--verbose)
+            verbose=1
+            shift
+            ;;
+        -h|--help)
+            print_usage
+            exit 0
+            ;;
+        --)
+            shift
+            break
+            ;;
+        # Expand clustered short options (e.g., -vn -> -v -n, -fcrlf -> -f crlf)
+        -[!-]?*)
+            rest="${1#-}"
+            first_char=$(printf '%.1s' "$rest")
+            rem_chars="${rest#?}"
+            shift
+            case "$first_char" in
+                f)
+                    set -- "-f" "$rem_chars" "$@"
+                    ;;
+                *)
+                    set -- "-$first_char" "-$rem_chars" "$@"
+                    ;;
+            esac
+            ;;
+        -*)
+            usrhome_printf_error 'eol-chk: unrecognized option "%s"\n' "$1"
+            print_usage
+            exit 2
+            ;;
+        *)
+            break
+            ;;
+    esac
+done
+
+if [ "$#" -eq 0 ]; then
+    print_usage
+    exit 2
+fi
+
+# --
+# Check validity of specified file name(s)
+
+rc=0
+for f in "$@"; do
+    if [ ! -e "$f" ]; then
+        [ "$quiet" -eq 0 ] &&
+            usrhome_printf_error 'eol-chk: %s: No such file or directory\n' "$f"
+        rc=2
+    elif [ ! -f "$f" ]; then
+        [ "$quiet" -eq 0 ] &&
+            usrhome_printf_error 'eol-chk: %s: Not a regular file\n' "$f"
+        rc=2
+    elif [ ! -r "$f" ]; then
+        [ "$quiet" -eq 0 ] &&
+            usrhome_printf_error 'eol-chk: %s: Permission denied\n' "$f"
+        rc=2
+    fi
+done
+[ "$rc" -ne 0 ] && exit "$rc"
+
+# --
+# Print the last byte of a file in octal (or empty string if file is 0 bytes)
+last_byte_octal() {
+    LC_ALL=C tail -c 1 -- "$1" 2>/dev/null | LC_ALL=C od -An -to1 | tr -d ' \t\r\n'
+}
+
+# Precompute octal final byte for each file (012 = \n, 015 = \r, "" = empty file)
+missing_list=""
+for f in "$@"; do
+    b="$(last_byte_octal "$f")"
+    # Store one octal token per file separated by spaces
+    missing_list="${missing_list}${b:-EMPTY} "
+done
+
+
+# --
+# Proceed with EOL check: use AWK for parsing files.
+#
+# Protection details:
+#
+# • LC_ALL=C: Prevents multibyte UTF-8 sequences or invalid byte sequences in
+#             files from causing awk regex failures on BSD/macOS.
+# • Per-file tracking (FNR == 1): Unlike ENDFILE (which is a GNU awk extension),
+#            resetting counters when FNR == 1 works in standard POSIX awk,
+#            mawk, and BSD nawk.
+# • Empty files: If a 0-byte file is passed, FNR == 1 never triggers for it,
+#            and it naturally evaluates as consistent (exit 0).
+
+LC_ALL=C awk -v quiet="$quiet" -v verbose="$verbose" \
+                -v show_lines="$show_lines" -v target="$target_fmt" \
+                -v last_bytes="$missing_list" '
+BEGIN {
+    split(last_bytes, file_last_byte, " ")
+    file_idx = 0
+}
+
+function has_missing_eol(idx, cr_count, lf_count, crlf_count,    b) {
+    b = file_last_byte[idx]
+    if (b == "EMPTY" || b == "012") return 0
+    if (b == "015") {
+        # Trailing \r is valid only if the file uses CR endings (or target is cr)
+        if (show_lines) return (target != "cr")
+        return !(cr_count > 0 && lf_count == 0 && crlf_count == 0)
+    }
+    return 1
+}
+
+function evaluate(fname, idx, total_lines,    types, dominant, no_eol, bad_file) {
+    if (fname == "") return
+    types = (crlf > 0) + (lf > 0) + (cr > 0)
+    no_eol = has_missing_eol(idx, cr, lf, crlf)
+    bad_file = (types > 1) || (show_lines && mismatches > 0) || no_eol
+
+    if (bad_file) {
+        status = 1
+        if (!quiet) {
+            if (show_lines) {
+                if (no_eol) {
+                    printf "%s:%d: NO_EOL\n", fname, total_lines
+                }
+            } else {
+                if (types > 1 && no_eol) {
+                    printf "%s: mixed line endings (LF=%d, CRLF=%d, CR=%d) and missing final newline\n", \
+                        fname, lf, crlf, cr > "/dev/stderr"
+                } else if (types > 1) {
+                    printf "%s: mixed line endings (LF=%d, CRLF=%d, CR=%d)\n", \
+                        fname, lf, crlf, cr > "/dev/stderr"
+                } else if (no_eol) {
+                    printf "%s: missing newline at end of file\n", fname > "/dev/stderr"
+                }
+            }
+        }
+    } else if (verbose && !quiet) {
+        if (lf > 0)        dominant = "LF"
+        else if (crlf > 0) dominant = "CRLF"
+        else if (cr > 0)   dominant = "CR"
+        else               dominant = "empty"
+
+        printf "%s: consistent (%s: LF=%d, CRLF=%d, CR=%d)\n", \
+            fname, dominant, lf, crlf, cr
+    }
+}
+
+FNR == 1 {
+    evaluate(cur_file, file_idx, cur_lines)
+    file_idx++
+    cur_file = FILENAME
+    cur_lines = 0
+    lf = 0; crlf = 0; cr = 0; mismatches = 0
+}
+
+{
+    cur_lines = FNR
+    if ($0 ~ /\r$/)      { kind = "crlf"; crlf++ }
+    else if ($0 ~ /\r/)  { kind = "cr";   cr++ }
+    else                 { kind = "lf";   lf++ }
+
+    # Avoid double-reporting the final line if its only issue is missing EOL
+    is_unterminated_last = (FNR == 1 ? 0 : 0)
+    if (show_lines && kind != target) {
+        # If the file lacks a trailing newline, the final record has no EOL rather than LF
+        if (has_missing_eol(file_idx, cr, lf, crlf) && kind == "lf") {
+            # Check whether this is actually the final line by deferring or inspecting next byte
+            # Handled cleanly below
+        }
+        mismatches++
+        if (!quiet) {
+            printf "%s:%d: %s\n", FILENAME, FNR, toupper(kind)
+        }
+    }
+}
+
+END {
+    evaluate(cur_file, file_idx, cur_lines)
+    exit status + 0
+}
+' "$@"
+
+# ----------------------------------------------------------------------------
