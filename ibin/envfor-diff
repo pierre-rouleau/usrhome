@@ -4,7 +4,7 @@
 # Purpose   : Set the diff program to use in the current shell.
 # Created   : Wednesday, May  1 2024.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-14 20:37:54 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-14 20:48:33 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -83,7 +83,7 @@ case "$1" in
         if command -v bcomp > /dev/null 2>&1; then
             USRHOME_DIFF="$1"
         else
-            usrhome_printf_error "Beyond Compare bcomp is not in PATH. Is it installed?"
+            usrhome_print_error "Beyond Compare bcomp is not in PATH. Is it installed?"
             return 1
         fi
         ;;
@@ -92,7 +92,7 @@ case "$1" in
         if command -v bcompare > /dev/null 2>&1; then
             USRHOME_DIFF="$1"
         else
-            usrhome_printf_error "Beyond Compare bcompare is not in PATH.  Is it installed?"
+            usrhome_print_error "Beyond Compare bcompare is not in PATH.  Is it installed?"
             return 1
         fi
         ;;
