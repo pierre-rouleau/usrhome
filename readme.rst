@@ -1773,16 +1773,18 @@ Code Analysis Commands
 Command or file                                        Description
 ====================================================== ===========================================================================
 `eol-chk`_                                             Check end-of-line consistency in text file.  Report any inconsistency (when
-                                                       the file contains a mix of LF, CR, and CRLF end-of-lines) and report when
-                                                       a file is missing the end-of-line that should be present at the end of the
-                                                       file.
+                                                       the file contains a mix of LF, CR, and CRLF end-of-lines).  A text file
+                                                       properly formatted must only contain one type of end-of-line marker.
+
+                                                       This also check and report a missing end-of-line at the end of the file.
+                                                       Properly formatted `POSIX files`_ consists of zero or more lines, and every
+                                                       line, including the last one, must end with a terminating newline (LF)
+                                                       character.
 
                                                        Detecting files with inconsistent end of lines is often found in projects
                                                        where team members do not have a good understanding of the impact of version
                                                        control systems and the tools they use when editing files that are edited
                                                        in both Unix-like OS and Windows.
-                                                       It's one of many awareness aspect where using a good editor like Emacs can
-                                                       help.
 
 `lint-sh`_                                             Analyze one shell script file or all shell script files in a directory
                                                        tree, performing validation checks that ShellCheck does not do. With ``-s``
@@ -4416,6 +4418,7 @@ Thanks!
 .. _info-distro: bin/info-distro
 .. _info-install-cmd: bin/info-install-cmd
 .. _eol-chk:          bin/eol-chk
+.. _POSIX files: https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap03.html#tag_03_206
 
 .. ---------------------------------------------------------------------------
 
