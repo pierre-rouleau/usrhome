@@ -1772,6 +1772,19 @@ Code Analysis Commands
 ====================================================== ===========================================================================
 Command or file                                        Description
 ====================================================== ===========================================================================
+`lint-sh`_                                             Analyze one shell script file or all shell script files in a directory
+                                                       tree, performing validation checks that ShellCheck does not do. With ``-s``
+                                                       or ``-S``, also execute ShellCheck. All USRHOME executable and source shell
+                                                       files are analyzed by this tool.
+====================================================== ===========================================================================
+
+
+File Format Commands
+--------------------
+
+====================================================== ===========================================================================
+Command or file                                        Description
+====================================================== ===========================================================================
 `eol-chk`_                                             Check end-of-line consistency in text file.  Report any inconsistency (when
                                                        the file contains a mix of LF, CR, and CRLF end-of-lines).  A text file
                                                        properly formatted must only contain one type of end-of-line marker.
@@ -1786,12 +1799,12 @@ Command or file                                        Description
                                                        control systems and the tools they use when editing files that are edited
                                                        in both Unix-like OS and Windows.
 
-`lint-sh`_                                             Analyze one shell script file or all shell script files in a directory
-                                                       tree, performing validation checks that ShellCheck does not do. With ``-s``
-                                                       or ``-S``, also execute ShellCheck. All USRHOME executable and source shell
-                                                       files are analyzed by this tool.
-====================================================== ===========================================================================
+                                                       Use ``eol-chk -h`` for usage information.
 
+`tws-trim`_                                            Check text file and report or trim trailing whitespace.
+
+                                                       Use ``tws-trim -h`` for usage information.
+====================================================== ===========================================================================
 
 
 File Diff Operations
@@ -4419,6 +4432,7 @@ Thanks!
 .. _info-install-cmd: bin/info-install-cmd
 .. _eol-chk:          bin/eol-chk
 .. _POSIX files: https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap03.html#tag_03_206
+.. _tws-trim:         bin/tws-trim
 
 .. ---------------------------------------------------------------------------
 

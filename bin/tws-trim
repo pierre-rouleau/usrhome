@@ -1,0 +1,275 @@
+#!/bin/sh
+# SH FILE: tws-trim
+#
+# Purpose   : Detect/trim all trailing whitespace characters.
+# Created   : Tuesday, December 15 2026.
+# Author    : Pierre Rouleau <prouleau001@gmail.com>
+# Time-stamp: <2026-12-16 12:26:56 EST, updated by Pierre Rouleau>
+# ----------------------------------------------------------------------------
+# Module Description
+# ------------------
+#
+#
+
+
+# ----------------------------------------------------------------------------
+# Dependencies
+# ------------
+#
+#
+
+
+# ----------------------------------------------------------------------------
+# Code
+# ----
+#
+# --
+# Protective setting:
+#
+# • set -e (errexit): Prevents cascading bugs by stopping execution the moment
+#                     an unexpected failure occurs.
+#
+# • set -u (nounset): Catches typos in variable names
+#                     (e.g., $quieet instead of $quiet) by failing loudly
+#                     instead of passing an empty value.
+#
+
+set -eu
+
+# --
+# Help printing; allows renaming of the utility.
+#
+pgm_name="${0##*/}"
+
+print_usage() {
+    printf -- "
+%s: Check for presence of trailing whitespace.  Report and or trim them.
+
+ • Usage: %s -h|--help
+
+   Print this help information; exit code: 0.
+
+ • Usage: %s [MODE-OPTIONS] FILE
+
+   Check/trim trailing whitespace as specified by mode.
+
+    Modes:
+      (default)       Strip trailing whitespace and write result to stdout
+      -c, --check     Check for trailing whitespace without modifying the file
+                      and print line numbers with trailing whitespace on stdout.
+      -i, --in-place  Strip trailing whitespace and replace the file in-place,
+                      and print line numbers with trailing whitespace on stderr.
+
+    Options:
+      -q, --quiet     Do not print line numbers with trailing whitespace
+                      (and do not print to stderr in -i mode).
+
+    Exit Status:
+      0   No trailing whitespace found (or file already clean)
+      1   Trailing whitespace found (and replaced in -i mode)
+      2   File access, or I/O error
+      3   Invalid argument
+
+" "$pgm_name" "$pgm_name" "$pgm_name"
+}
+
+# --
+# USRHOME print utilities
+#
+# shellcheck source=../ibin/xtra/print-utilities.sh
+. "$USRHOME_DIR/ibin/xtra/print-utilities.sh"
+
+# --
+# Parse and check argument validity
+
+mode="stdout"
+verbose=1
+
+# Manual POSIX option parser supporting short and long flags
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -c|--check)
+            if [ "$mode" = "stdout" ]; then
+                mode="check"
+                shift
+            else
+                usrhome_printf_error "%s: Only one mode can be active.\n" "$pgm_name"
+                exit 3
+            fi
+            ;;
+        -i|--in-place)
+            if [ "$mode" = "stdout" ]; then
+                mode="inplace"
+                shift
+            else
+                usrhome_printf_error "%s: Only one mode can be active.\n" "$pgm_name"
+                exit 3
+            fi
+            ;;
+        -q|--quiet)
+            verbose=0
+            shift
+            ;;
+        -h|--help)
+            print_usage
+            exit 0
+            ;;
+        --)
+            shift
+            break
+            ;;
+        -*)
+
+            usrhome_printf_error "%s: unrecognized option: %s
+\t Use -h to show usage\n" "$pgm_name" "$1"
+            exit 3
+            ;;
+        *)
+            break
+            ;;
+    esac
+done
+
+if [ "$#" -ne 1 ]; then
+    print_usage
+    exit 3
+fi
+
+
+
+# --
+# Check file argument
+
+file=$1
+
+if [ ! -e "$file" ]; then
+    usrhome_printf_error "%s: %s: No such file or directory\n" "$pgm_name" "$file"
+    exit 2
+fi
+
+if [ -d "$file" ]; then
+    usrhome_printf_error "%s: %s: Is a directory\n" "$pgm_name" "$file"
+    exit 2
+fi
+
+if [ ! -r "$file" ]; then
+    usrhome_printf_error "%s: %s: Permission denied\n" "$pgm_name" "$file"
+    exit 2
+fi
+
+# Prevent awk from treating filenames containing '=' as variable assignments
+# by ensuring that the filename has a path: store it in target variable.
+case "$file" in
+    /*|./*|../*) target=$file ;;
+    *) target=./$file ;;
+esac
+
+if [ "$mode" = "stdout" ]; then
+    # Mode 1: Default stdout filter
+    LC_ALL=C exec awk -v verbose="$verbose" -v fname="$file" '
+    {
+        cr = ""
+        if (length($0) > 0 && substr($0, length($0), 1) == "\r") {
+            cr = "\r"
+            $0 = substr($0, 1, length($0) - 1)
+        }
+        if (sub(/[ \t]+$/, "")) {
+            if (verbose) {
+                printf "%s:%d: trailing whitespace\n", fname, NR > "/dev/stderr"
+            }
+        }
+        printf "%s%s\n", $0, cr
+    }
+    ' "$target"
+elif [ "$mode" = "check" ]; then
+    # Mode 2: Check-only mode (exit 0 if clean, 1 if trailing whitespace found)
+    LC_ALL=C exec awk -v verbose="$verbose" -v fname="$file" '
+    BEGIN { found = 0 }
+    {
+        if (length($0) > 0 && substr($0, length($0), 1) == "\r") {
+            $0 = substr($0, 1, length($0) - 1)
+        }
+        if ($0 ~ /[ \t]$/) {
+            found = 1
+            if (verbose) {
+                printf "%s:%d\n", fname, NR
+            }
+        }
+    }
+    END { exit found }
+    ' "$target"
+else
+    # Mode 3: In-place replacement mode
+    # Create temporary file in the same directory so mv is an atomic rename on the same filesystem
+    dir=${target%/*}
+    base=${target##*/}
+    tmpfile=""
+
+    # shellcheck disable=SC2329 # cleanup is invoked via the trap
+    cleanup() {
+        if [ -n "$tmpfile" ] && [ -e "$tmpfile" ]; then
+            rm -f -- "$tmpfile"
+        fi
+    }
+    trap cleanup EXIT HUP INT TERM
+
+    # Portable temporary file creation (uses mktemp if available, falls back to PID loop)
+    if command -v mktemp >/dev/null 2>&1; then
+        tmpfile=$(mktemp "${dir}/.${base}.XXXXXX") || exit 2
+    else
+        i=0
+        while :; do
+            candidate="${dir}/.${base}.$$.${i}"
+            if (set -C; : > "$candidate") 2>/dev/null; then
+                tmpfile=$candidate
+                break
+            fi
+            i=$((i + 1))
+        done
+    fi
+
+    # Preserve original file permissions before overwriting
+    if [ -x "$target" ]; then
+        chmod +x "$tmpfile" 2>/dev/null || true
+    fi
+
+    set +e
+    LC_ALL=C awk -v verbose="$verbose" -v fname="$file" '
+BEGIN { changed = 0 }
+{
+    cr = ""
+    if (length($0) > 0 && substr($0, length($0), 1) == "\r") {
+        cr = "\r"
+        $0 = substr($0, 1, length($0) - 1)
+    }
+    if (sub(/[ \t]+$/, "")) {
+        changed = 1
+        if (verbose) {
+            printf "%s:%d: stripped trailing whitespace\n", fname, NR > "/dev/stderr"
+        }
+    }
+    printf "%s%s\n", $0, cr
+}
+END { exit changed }
+' "$target" > "$tmpfile"
+    rc=$?
+    set -e
+
+    if [ "$rc" -eq 0 ]; then
+        # No trailing whitespace was present; leave original file untouched (preserves mtime/inode)
+        rm -f "$tmpfile"
+        tmpfile=""
+        exit 0
+    elif [ "$rc" -eq 1 ]; then
+        # Copy permissions from original file if chmod --reference is unavailable (portable POSIX fallback)
+        # Replace original file atomically
+        mv -f "$tmpfile" "$target"
+        tmpfile=""
+        exit 1
+    else
+        # awk encountered an error
+        exit 2
+    fi
+fi
+
+# ----------------------------------------------------------------------------
