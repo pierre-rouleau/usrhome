@@ -4,7 +4,7 @@
 # Purpose   : Detect/trim all trailing whitespace characters.
 # Created   : Tuesday, December 15 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-16 15:12:16 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-16 15:27:51 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -274,11 +274,30 @@ END { exit changed }
         tmpfile=""
         exit 0
     elif [ "$rc" -eq 1 ]; then
-        # Preserve original file permissions to ensure that modified file retains it.
-        if [ -x "$target" ]; then
-            chmod +x "$tmpfile" 2>/dev/null || true
+        # Read the mode from the file, following symbolic links.
+        file_mode() {
+            stat -L -c '%a' "$1" 2>/dev/null ||
+                stat -L -f '%Lp' "$1" 2>/dev/null
+        }
+        if ! original_mode=$(file_mode "$target"); then
+            usrhome_printf_error "%s: %s: cannot read file mode\n" "$pgm_name" "$file"
+            exit 2
         fi
-        # Copy permissions from original file if chmod --reference is unavailable (portable POSIX fallback)
+        case $original_mode in
+            ''|*[!0-7]*|?????*)
+                usrhome_printf_error "%s: %s: invalid file mode\n" "$pgm_name" "$file"
+                exit 2
+                ;;
+        esac
+        if ! chmod "$original_mode" "$tmpfile"; then
+            usrhome_printf_error "%s: %s: cannot copy file mode\n" "$pgm_name" "$file"
+            exit 2
+        fi
+        if ! actual_mode=$(file_mode "$tmpfile") ||
+            [ "$actual_mode" != "$original_mode" ]; then
+            usrhome_printf_error "%s: %s: cannot preserve file mode\n" "$pgm_name" "$file"
+            exit 2
+        fi
         # Replace original file atomically
         mv -f "$tmpfile" "$target"
         tmpfile=""
