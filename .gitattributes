@@ -3,3 +3,4 @@
 # that is otherwise a Unix-format LF-line ending file.
 # The file also does not have the file-end terminating LF.
 test/data/eol-chk/f1.txt -text
+test/data/eol-chk/cr_f1.txt -text
