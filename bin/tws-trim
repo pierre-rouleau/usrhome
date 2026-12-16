@@ -4,7 +4,7 @@
 # Purpose   : Detect/trim all trailing whitespace characters.
 # Created   : Tuesday, December 15 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-16 12:26:56 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-16 12:45:27 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -205,7 +205,7 @@ else
     base=${target##*/}
     tmpfile=""
 
-    # shellcheck disable=SC2329 # cleanup is invoked via the trap
+    # shellcheck disable=SC2329,SC2317 # cleanup is invoked via the trap.
     cleanup() {
         if [ -n "$tmpfile" ] && [ -e "$tmpfile" ]; then
             rm -f -- "$tmpfile"
