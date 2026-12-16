@@ -18,11 +18,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - image: ubuntu:24.04
+          - image: public.ecr.aws/docker/library/ubuntu:24.04
             packages: apt
-          - image: debian:bookworm
+          - image: public.ecr.aws/docker/library/debian:bookworm
             packages: apt
-          - image: fedora:44
+          - image: public.ecr.aws/docker/library/fedora:44
             packages: dnf
 
     steps:
