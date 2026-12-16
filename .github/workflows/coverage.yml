@@ -94,7 +94,7 @@ jobs:
 
           report = (
               Path(os.environ["RUNNER_TEMP"])
-              / "kcov-reports/merged/merged-kcov-output/cobertura.xml"
+              / "kcov-reports/merged/kcov-merged/cobertura.xml"
           )
           root = ET.parse(report).getroot()
           classes = root.findall(".//class")
@@ -140,7 +140,7 @@ jobs:
           vars.ENABLE_KCOV_UPLOAD == 'true'
         uses: codecov/codecov-action@v5
         with:
-          files: ${{ runner.temp }}/kcov-reports/merged/merged-kcov-output/cobertura.xml
+          files: ${{ runner.temp }}/kcov-reports/merged/kcov-merged/cobertura.xml
           disable_search: true
           fail_ci_if_error: true
           token: ${{ secrets.CODECOV_TOKEN }}
