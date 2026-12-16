@@ -4,7 +4,7 @@
 # Purpose   : Test more USRHOME utilities.
 # Created   : Monday, December  7 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-07 17:34:11 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-15 22:21:28 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -216,5 +216,61 @@ for utility in withh-ls withh-rpm; do
     cmp "$work/expected" "$work/actual"
     [ ! -s "$work/error" ]
 done
+
+# ----------------------------------------------------------------------------
+# eol-chk: report CRLF lines and a missing final newline.
+(
+    cd "$USRHOME_DIR/test/data/eol-chk" || exit 1
+    run_expect 1 "$USRHOME_DIR/bin/eol-chk" -nv -f lf f1.txt
+)
+
+printf '%s\n' \
+    'f1.txt:11: CRLF' \
+    'f1.txt:14: CRLF' \
+    'f1.txt:32: NO_EOL' > "$work/expected"
+
+cmp "$work/expected" "$work/actual"
+[ ! -s "$work/error" ]
+
+# CR-only lines are valid endings and retain their logical line numbers.
+(
+    cd "$USRHOME_DIR/test/data/eol-chk" || exit 1
+    run_expect 0 "$USRHOME_DIR/bin/eol-chk" -n -f cr cr_f1.txt
+    [ ! -s "$work/actual" ]
+    [ ! -s "$work/error" ]
+
+    run_expect 1 "$USRHOME_DIR/bin/eol-chk" -n -f lf cr_f1.txt
+    printf '%s\n' 'cr_f1.txt:1: CR' 'cr_f1.txt:2: CR' > "$work/expected"
+    cmp "$work/expected" "$work/actual"
+    [ ! -s "$work/error" ]
+
+    run_expect 0 "$USRHOME_DIR/bin/eol-chk" -v cr_f1.txt
+    printf '%s\n' 'cr_f1.txt: consistent (CR: LF=0, CRLF=0, CR=2)' > "$work/expected"
+    cmp "$work/expected" "$work/actual"
+    [ ! -s "$work/error" ]
+)
+
+# Build additional byte-exact examples in the temporary test directory.
+printf 'a\rb\nc\r\nd\r' > "$work/eol-mixed"
+printf 'a\r\nb\r\n' > "$work/eol-crlf"
+printf 'a\r\nb' > "$work/eol-no-end"
+: > "$work/eol-empty"
+
+run_expect 1 "$USRHOME_DIR/bin/eol-chk" -n -f lf "$work/eol-mixed"
+printf '%s\n' "$work/eol-mixed:1: CR" "$work/eol-mixed:3: CRLF" \
+    "$work/eol-mixed:4: CR" > "$work/expected"
+cmp "$work/expected" "$work/actual"
+[ ! -s "$work/error" ]
+
+run_expect 0 "$USRHOME_DIR/bin/eol-chk" -n -f crlf "$work/eol-crlf"
+[ ! -s "$work/actual" ]
+[ ! -s "$work/error" ]
+
+# An empty file must not affect the final-byte check for the next file.
+run_expect 1 "$USRHOME_DIR/bin/eol-chk" -n -f crlf \
+    "$work/eol-crlf" "$work/eol-empty" "$work/eol-no-end"
+printf '%s\n' "$work/eol-no-end:2: NO_EOL" > "$work/expected"
+cmp "$work/expected" "$work/actual"
+[ ! -s "$work/error" ]
 
 # ----------------------------------------------------------------------------

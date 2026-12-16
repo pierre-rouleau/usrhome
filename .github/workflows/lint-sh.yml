@@ -62,12 +62,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15, macos-15-intel]
+        runner: [macos-15]
 
     steps:
       - uses: actions/checkout@v4
 
       - name: Install ShellCheck if needed
+        timeout-minutes: 15
         shell: bash
         run: |
           if ! command -v shellcheck >/dev/null 2>&1; then

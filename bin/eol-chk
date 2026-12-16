@@ -4,7 +4,7 @@
 # Purpose   : Check End-Of-Line format; report inconsistencies.
 # Created   : Tuesday, December 15 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-15 11:06:26 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-15 22:18:50 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -17,7 +17,7 @@
 # Dependencies
 # ------------
 #
-#  USRHOME, POSIX script, awk.
+#  USRHOME, POSIX script, awk, tail, od, tr.
 
 # ----------------------------------------------------------------------------
 # Code
@@ -28,9 +28,8 @@
 #
 # • set -e (errexit): Prevents cascading bugs by stopping execution the moment
 #                     an unexpected failure occurs.
-#                     awk is the final command in eol-chk, so its intentional
-#                     exit code (1 for mixed line endings) is safely passed
-#                     back as the script's exit status.
+#                     awk runs in a guarded condition so its status can be
+#                     combined across all files.
 #
 # • set -u (nounset): Catches typos in variable names
 #                     (e.g., $quieet instead of $quiet) by failing loudly
@@ -196,70 +195,60 @@ last_byte_octal() {
     LC_ALL=C tail -c 1 -- "$1" 2>/dev/null | LC_ALL=C od -An -to1 | tr -d ' \t\r\n'
 }
 
-# Precompute octal final byte for each file (012 = \n, 015 = \r, "" = empty file)
-missing_list=""
+# Process each file separately so empty files do not shift final-byte tracking.
+rc=0
 for f in "$@"; do
     b="$(last_byte_octal "$f")"
-    # Store one octal token per file separated by spaces
-    missing_list="${missing_list}${b:-EMPTY} "
-done
+    if EOL_CHK_FILE="$f" LC_ALL=C awk -v quiet="$quiet" -v verbose="$verbose" \
+        -v show_lines="$show_lines" -v target="$target_fmt" \
+        -v last_byte="${b:-EMPTY}" '
+function emit_eol(kind) {
+    cur_lines++
+    if (kind == "lf") lf++
+    else if (kind == "crlf") crlf++
+    else cr++
 
-
-# --
-# Proceed with EOL check: use AWK for parsing files.
-#
-# Protection details:
-#
-# • LC_ALL=C: Prevents multibyte UTF-8 sequences or invalid byte sequences in
-#             files from causing awk regex failures on BSD/macOS.
-# • Per-file tracking (FNR == 1): Unlike ENDFILE (which is a GNU awk extension),
-#            resetting counters when FNR == 1 works in standard POSIX awk,
-#            mawk, and BSD nawk.
-# • Empty files: If a 0-byte file is passed, FNR == 1 never triggers for it,
-#            and it naturally evaluates as consistent (exit 0).
-
-LC_ALL=C awk -v quiet="$quiet" -v verbose="$verbose" \
-                -v show_lines="$show_lines" -v target="$target_fmt" \
-                -v last_bytes="$missing_list" '
-BEGIN {
-    split(last_bytes, file_last_byte, " ")
-    file_idx = 0
-}
-
-function has_missing_eol(idx, cr_count, lf_count, crlf_count,    b) {
-    b = file_last_byte[idx]
-    if (b == "EMPTY" || b == "012") return 0
-    if (b == "015") {
-        # Trailing \r is valid only if the file uses CR endings (or target is cr)
-        if (show_lines) return (target != "cr")
-        return !(cr_count > 0 && lf_count == 0 && crlf_count == 0)
+    if (show_lines && kind != target) {
+        mismatches++
+        if (!quiet) printf "%s:%d: %s\n", fname, cur_lines, toupper(kind)
     }
-    return 1
 }
 
-function evaluate(fname, idx, total_lines,    types, dominant, no_eol, bad_file) {
-    if (fname == "") return
+# awk removes LF record separators. A CR at the end of an LF-terminated
+# record belongs to CRLF; all other CR characters are standalone endings.
+function scan_record(record, has_lf,    i, n) {
+    n = length(record)
+    for (i = 1; i <= n; i++) {
+        if (substr(record, i, 1) == "\r") {
+            if (i == n && has_lf) {
+                emit_eol("crlf")
+                has_lf = 0
+            } else {
+                emit_eol("cr")
+            }
+        }
+    }
+    if (has_lf) emit_eol("lf")
+}
+
+function evaluate(    types, dominant, no_eol, bad_file) {
     types = (crlf > 0) + (lf > 0) + (cr > 0)
-    no_eol = has_missing_eol(idx, cr, lf, crlf)
+    no_eol = (last_byte != "EMPTY" && last_byte != "012" && last_byte != "015")
     bad_file = (types > 1) || (show_lines && mismatches > 0) || no_eol
 
     if (bad_file) {
         status = 1
         if (!quiet) {
             if (show_lines) {
-                if (no_eol) {
-                    printf "%s:%d: NO_EOL\n", fname, total_lines
-                }
-            } else {
-                if (types > 1 && no_eol) {
-                    printf "%s: mixed line endings (LF=%d, CRLF=%d, CR=%d) and missing final newline\n", \
-                        fname, lf, crlf, cr > "/dev/stderr"
-                } else if (types > 1) {
-                    printf "%s: mixed line endings (LF=%d, CRLF=%d, CR=%d)\n", \
-                        fname, lf, crlf, cr > "/dev/stderr"
-                } else if (no_eol) {
-                    printf "%s: missing newline at end of file\n", fname > "/dev/stderr"
-                }
+                if (no_eol) printf "%s:%d: NO_EOL\n", fname, cur_lines + 1
+            } else if (types > 1 && no_eol) {
+                printf "%s: mixed line endings (LF=%d, CRLF=%d, CR=%d) and missing final newline\n", \
+                    fname, lf, crlf, cr > "/dev/stderr"
+            } else if (types > 1) {
+                printf "%s: mixed line endings (LF=%d, CRLF=%d, CR=%d)\n", \
+                    fname, lf, crlf, cr > "/dev/stderr"
+            } else if (no_eol) {
+                printf "%s: missing newline at end of file\n", fname > "/dev/stderr"
             }
         }
     } else if (verbose && !quiet) {
@@ -273,39 +262,40 @@ function evaluate(fname, idx, total_lines,    types, dominant, no_eol, bad_file)
     }
 }
 
-FNR == 1 {
-    evaluate(cur_file, file_idx, cur_lines)
-    file_idx++
-    cur_file = FILENAME
-    cur_lines = 0
-    lf = 0; crlf = 0; cr = 0; mismatches = 0
-}
+BEGIN {
+    fname = ENVIRON["EOL_CHK_FILE"]
 
-{
-    cur_lines = FNR
-    if ($0 ~ /\r$/)      { kind = "crlf"; crlf++ }
-    else if ($0 ~ /\r/)  { kind = "cr";   cr++ }
-    else                 { kind = "lf";   lf++ }
-
-    # Avoid double-reporting the final line if its only issue is missing EOL
-    is_unterminated_last = (FNR == 1 ? 0 : 0)
-    if (show_lines && kind != target) {
-        # If the file lacks a trailing newline, the final record has no EOL rather than LF
-        if (has_missing_eol(file_idx, cr, lf, crlf) && kind == "lf") {
-            # Check whether this is actually the final line by deferring or inspecting next byte
-            # Handled cleanly below
-        }
-        mismatches++
-        if (!quiet) {
-            printf "%s:%d: %s\n", FILENAME, FNR, toupper(kind)
-        }
+    # Buffer one record: only a subsequent record proves that the previous
+    # record ended in LF. The final byte determines the last record ending.
+    while ((read_status = (getline next_record < fname)) > 0) {
+        if (have_record) scan_record(record, 1)
+        record = next_record
+        have_record = 1
     }
-}
+    close(fname)
 
-END {
-    evaluate(cur_file, file_idx, cur_lines)
+    if (read_status < 0) {
+        if (!quiet) printf "eol-chk: %s: cannot read file\n", fname > "/dev/stderr"
+        exit 2
+    }
+    if (have_record) {
+        scan_record(record, last_byte == "012")
+        evaluate()
+    }
     exit status + 0
 }
-' "$@"
+'; then
+        :
+    else
+        awk_rc=$?
+        if [ "$awk_rc" -eq 1 ]; then
+            if [ "$rc" -eq 0 ]; then rc=1; fi
+        else
+            rc=2
+        fi
+    fi
+done
+exit "$rc"
+
 
 # ----------------------------------------------------------------------------
