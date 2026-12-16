@@ -4,7 +4,7 @@
 # Purpose   : Test tws-trim utility.
 # Created   : Wednesday, December 16 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-16 14:56:58 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-16 15:13:28 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -59,12 +59,17 @@ cp "$file" "$work/original"
 printf 'clean\nspace\ncr\r\n' >"$work/trimmed"
 
 # Default mode writes trimmed text to stdout and leaves the input unchanged.
-run_expect 0 "$tool" "$file"
+run_expect 1 "$tool" "$file"
 cmp "$work/trimmed" "$work/out"
 cmp "$work/original" "$file"
 printf '%s:2: trailing whitespace\n%s:3: trailing whitespace\n' \
     "$file" "$file" >"$work/expected-err"
 cmp "$work/expected-err" "$work/err"
+
+run_expect 1 "$tool" --quiet "$file"
+cmp "$work/trimmed" "$work/out"
+[ ! -s "$work/err" ]
+cmp "$work/original" "$file"
 
 # Check mode reports line numbers and leaves the input unchanged.
 run_expect 1 "$tool" --check "$file"
@@ -85,6 +90,10 @@ printf '%s:2: stripped trailing whitespace\n%s:3: stripped trailing whitespace\n
     "$file" "$file" >"$work/expected-err"
 cmp "$work/expected-err" "$work/err"
 cmp "$work/trimmed" "$file"
+
+run_expect 0 "$tool" "$file"
+cmp "$work/trimmed" "$work/out"
+[ ! -s "$work/err" ]
 
 run_expect 0 "$tool" --check "$file"
 [ ! -s "$work/out" ]

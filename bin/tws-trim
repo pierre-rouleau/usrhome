@@ -4,7 +4,7 @@
 # Purpose   : Detect/trim all trailing whitespace characters.
 # Created   : Tuesday, December 15 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-16 14:48:28 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-16 15:12:16 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -167,6 +167,7 @@ esac
 if [ "$mode" = "stdout" ]; then
     # Mode 1: Default stdout filter
     LC_ALL=C exec awk -v verbose="$verbose" -v fname="$file" '
+    BEGIN { changed = 0 }
     {
         cr = ""
         if (length($0) > 0 && substr($0, length($0), 1) == "\r") {
@@ -174,12 +175,14 @@ if [ "$mode" = "stdout" ]; then
             $0 = substr($0, 1, length($0) - 1)
         }
         if (sub(/[ \t]+$/, "")) {
+            changed = 1
             if (verbose) {
                 printf "%s:%d: trailing whitespace\n", fname, NR > "/dev/stderr"
             }
         }
         printf "%s%s\n", $0, cr
     }
+    END { exit changed }
     ' "$target"
 elif [ "$mode" = "check" ]; then
     # Mode 2: Check-only mode (exit 0 if clean, 1 if trailing whitespace found)
@@ -218,7 +221,7 @@ else
         tmpfile=$(mktemp "${dir}/.${base}.XXXXXX") || exit 2
     else
         i=0
-        while :; do
+        while [ "$i" -lt 100 ]; do
             candidate="${dir}/.${base}.$$.${i}"
             # enable the no-clobber option, to check if file is writable.
             # The : > "$candidate" command tries to create an empty file. Because
@@ -231,8 +234,16 @@ else
                 tmpfile=$candidate
                 break
             fi
+            # Retry only if the candidate exists, including a dangling symlink.
+            if [ ! -e "$candidate" ] && [ ! -L "$candidate" ]; then
+                break
+            fi
             i=$((i + 1))
         done
+        if [ -z "$tmpfile" ]; then
+            usrhome_printf_error "%s: %s: cannot create temporary file\n" "$pgm_name" "$file"
+            exit 2
+        fi
     fi
 
     set +e
