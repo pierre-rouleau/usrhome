@@ -21,6 +21,7 @@ bin/other/ausyscall-lookup.awk
 # executable files compiled locally
 bin/compiled/cpp/clang-version/clang-version
 
-
+# kcov coverage output
+coverage/*
 
 # ----------------------------------------------------------------------------
