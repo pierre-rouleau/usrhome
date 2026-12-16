@@ -4,7 +4,7 @@
 # Purpose   : Test more USRHOME utilities.
 # Created   : Monday, December  7 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-07 17:34:11 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-15 21:47:23 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -216,5 +216,20 @@ for utility in withh-ls withh-rpm; do
     cmp "$work/expected" "$work/actual"
     [ ! -s "$work/error" ]
 done
+
+# ----------------------------------------------------------------------------
+# eol-chk: report CRLF lines and a missing final newline.
+(
+    cd "$USRHOME_DIR/test/data/eol-chk" || exit 1
+    run_expect 1 "$USRHOME_DIR/bin/eol-chk" -nv -f lf f1.txt
+)
+
+printf '%s\n' \
+    'f1.txt:11: CRLF' \
+    'f1.txt:14: CRLF' \
+    'f1.txt:32: NO_EOL' > "$work/expected"
+
+cmp "$work/expected" "$work/actual"
+[ ! -s "$work/error" ]
 
 # ----------------------------------------------------------------------------
