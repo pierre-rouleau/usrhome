@@ -34,9 +34,11 @@ USRHOME -- Clonable/Portable Multi-POSIX Shell Configuration & Tool-Box
    :alt: BSD OS Tests
    :target: https://github.com/pierre-rouleau/usrhome/actions/workflows/bsd.yml
 
-.. image:: https://codecov.io/gh/pierre-rouleau/usrhome/graph/badge.svg
-   :alt: Shell code coverage
-   :target: https://codecov.io/gh/pierre-rouleau/usrhome
+..
+..
+..   .. image:: https://codecov.io/gh/pierre-rouleau/usrhome/graph/badge.svg
+..      :alt: Shell code coverage
+..      :target: https://codecov.io/gh/pierre-rouleau/usrhome
 
 :Author:  Pierre Rouleau
 :Copyright: © 2024-2026, Pierre Rouleau
