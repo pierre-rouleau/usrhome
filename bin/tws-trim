@@ -4,7 +4,7 @@
 # Purpose   : Detect/trim all trailing whitespace characters.
 # Created   : Tuesday, December 15 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-16 15:27:51 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-16 15:51:58 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Module Description
 # ------------------
@@ -247,26 +247,51 @@ else
     fi
 
     set +e
-    LC_ALL=C awk -v verbose="$verbose" -v fname="$file" '
-BEGIN { changed = 0 }
-{
-    cr = ""
-    if (length($0) > 0 && substr($0, length($0), 1) == "\r") {
-        cr = "\r"
-        $0 = substr($0, 1, length($0) - 1)
-    }
-    if (sub(/[ \t]+$/, "")) {
-        changed = 1
-        if (verbose) {
-            printf "%s:%d: stripped trailing whitespace\n", fname, NR > "/dev/stderr"
+    changed=$(
+        TWS_TRIM_INPUT="$target" TWS_TRIM_OUTPUT="$tmpfile" \
+            LC_ALL=C awk -v verbose="$verbose" -v fname="$file" '
+BEGIN {
+    input = ENVIRON["TWS_TRIM_INPUT"]
+    output = ENVIRON["TWS_TRIM_OUTPUT"]
+    changed = 0
+    line_number = 0
+
+    # Open the output even when the input is empty.
+    printf "%s", "" > output
+
+    while ((read_status = (getline < input)) > 0) {
+        line_number++
+        cr = ""
+        if (length($0) > 0 && substr($0, length($0), 1) == "\r") {
+            cr = "\r"
+            $0 = substr($0, 1, length($0) - 1)
         }
+        if (sub(/[ \t]+$/, "")) {
+            changed = 1
+            if (verbose) {
+                printf "%s:%d: stripped trailing whitespace\n", \
+                    fname, line_number > "/dev/stderr"
+            }
+        }
+        printf "%s%s\n", $0, cr > output
     }
-    printf "%s%s\n", $0, cr
+
+    if (read_status < 0 || close(input) != 0) exit 2
+    if (close(output) != 0) exit 2
+
+    # Report the change flag only after the output closes successfully.
+    print changed
 }
-END { exit changed }
-' "$target" > "$tmpfile"
-    rc=$?
+'
+    )
+    awk_rc=$?
     set -e
+
+    case "$awk_rc:$changed" in
+        0:0) rc=0 ;;
+        0:1) rc=1 ;;
+        *)   rc=2 ;;
+    esac
 
     if [ "$rc" -eq 0 ]; then
         # No trailing whitespace was present; leave original file untouched (preserves mtime/inode)
